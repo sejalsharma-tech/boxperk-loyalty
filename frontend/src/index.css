@@ -82,3 +82,19 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-qr-sheet, #printable-qr-sheet * {
+    visibility: visible;
+  }
+  #printable-qr-sheet {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    background: white !important;
+  }
+}

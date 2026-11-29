@@ -4,6 +4,7 @@ import {
   Check,
   Download,
   PackagePlus,
+  Printer,
   QrCode,
   ShieldAlert,
   X,
@@ -130,7 +131,7 @@ export const OwnerDashboard: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
       {/* KPI Overview Strip */}
       {analytics && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -149,7 +150,7 @@ export const OwnerDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-2xl p-5">
+          <div className="bg-white border border-gray-200 rounded-2xl p-5 card-elevate">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
               Circulating Points Liability
             </div>
@@ -161,7 +162,7 @@ export const OwnerDashboard: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-2xl p-5">
+          <div className="bg-white border border-gray-200 rounded-2xl p-5 card-elevate">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
               Pending Fulfillment
             </div>
@@ -171,7 +172,7 @@ export const OwnerDashboard: React.FC = () => {
             <div className="mt-1 text-xs text-gray-500">Reward dispatches awaiting approval</div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-2xl p-5">
+          <div className="bg-white border border-gray-200 rounded-2xl p-5 card-elevate">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
               24h Fraud / Reuse Alerts
             </div>
@@ -187,7 +188,7 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Mint Factory Batch + Active Batches Table */}
+      {/* Mint Factory Batch + Active Batches Table with Progress Bars */}
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 bg-white border-2 border-aubergine/15 rounded-2xl p-6">
           <div className="flex items-center gap-2 text-aubergine mb-4">
@@ -268,7 +269,7 @@ export const OwnerDashboard: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2 text-aubergine">
               <QrCode className="w-5 h-5" />
-              <h2 className="text-lg font-extrabold">Production Batches</h2>
+              <h2 className="text-lg font-extrabold">Production Batches &amp; Scan Velocity</h2>
             </div>
           </div>
 
@@ -277,46 +278,60 @@ export const OwnerDashboard: React.FC = () => {
               <tr className="border-b border-gray-200 text-xs uppercase text-gray-500">
                 <th className="pb-3">Batch / Product</th>
                 <th className="pb-3">Points</th>
-                <th className="pb-3">Claimed</th>
+                <th className="pb-3">Claim Progress</th>
                 <th className="pb-3">Status</th>
                 <th className="pb-3 text-right">Governance</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {batches.map((b) => (
-                <tr key={b.id}>
-                  <td className="py-3">
-                    <div className="font-bold text-gray-900">{b.product_name}</div>
-                    <div className="text-xs font-mono text-gray-500">{b.batch_code}</div>
-                  </td>
-                  <td className="py-3 font-semibold text-aubergine">{b.points_value} pts</td>
-                  <td className="py-3">
-                    <span className="font-bold">{b.redeemed_count}</span> / {b.quantity}
-                  </td>
-                  <td className="py-3">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
-                        b.status === 'ACTIVE'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-red-100 text-red-800'
-                      }`}
-                    >
-                      {b.status}
-                    </span>
-                  </td>
-                  <td className="py-3 text-right">
-                    {b.status === 'ACTIVE' && (
-                      <button
-                        onClick={() => handleVoidBatch(b.id)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 transition cursor-pointer"
+              {batches.map((b) => {
+                const pct = b.quantity > 0 ? Math.round((b.redeemed_count / b.quantity) * 100) : 0;
+                return (
+                  <tr key={b.id}>
+                    <td className="py-3">
+                      <div className="font-bold text-gray-900">{b.product_name}</div>
+                      <div className="text-xs font-mono text-gray-500">{b.batch_code}</div>
+                    </td>
+                    <td className="py-3 font-semibold text-aubergine">{b.points_value} pts</td>
+                    <td className="py-3 w-40">
+                      <div className="flex items-center justify-between text-xs mb-1">
+                        <span className="font-bold">
+                          {b.redeemed_count}/{b.quantity}
+                        </span>
+                        <span className="text-gray-500">{pct}%</span>
+                      </div>
+                      <div className="w-full h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div
+                          className="h-full bg-aubergine rounded-full transition-all duration-500"
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </td>
+                    <td className="py-3">
+                      <span
+                        className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
+                          b.status === 'ACTIVE'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-red-100 text-red-800'
+                        }`}
                       >
-                        <Ban className="w-3.5 h-3.5" />
-                        <span>Void Batch</span>
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
+                        {b.status}
+                      </span>
+                    </td>
+                    <td className="py-3 text-right">
+                      {b.status === 'ACTIVE' && (
+                        <button
+                          onClick={() => handleVoidBatch(b.id)}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 transition cursor-pointer"
+                        >
+                          <Ban className="w-3.5 h-3.5" />
+                          <span>Void Batch</span>
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -500,7 +515,7 @@ export const OwnerDashboard: React.FC = () => {
                   Production Serials Ready: {mintedModal.batch.batch_code}
                 </h3>
                 <p className="text-xs text-brand-yellow">
-                  Export or print these QR labels now—plaintext serials are SHA-256 hashed in MySQL.
+                  Print or export these QR stickers now—plaintext serials are SHA-256 hashed in MySQL.
                 </p>
               </div>
               <button
@@ -511,7 +526,10 @@ export const OwnerDashboard: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-4">
+            <div
+              id="printable-qr-sheet"
+              className="p-6 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 gap-4"
+            >
               {mintedModal.generated_codes.map((code) => {
                 const claimUrl = `${window.location.origin}/?code=${code}`;
                 return (
@@ -524,26 +542,33 @@ export const OwnerDashboard: React.FC = () => {
                       {code}
                     </div>
                     <div className="text-[11px] text-gray-500">
-                      +{mintedModal.batch.points_value} PTS
+                      +{mintedModal.batch.points_value} PTS &bull; {mintedModal.batch.sku}
                     </div>
                   </div>
                 );
               })}
             </div>
 
-            <div className="px-6 py-4 bg-gray-50 border-t flex items-center justify-end gap-3">
+            <div className="px-6 py-4 bg-gray-50 border-t flex flex-wrap items-center justify-end gap-3">
+              <button
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-aubergine text-aubergine hover:bg-aubergine/5 font-bold text-sm cursor-pointer"
+              >
+                <Printer className="w-4 h-4" />
+                <span>Print Label Sheet</span>
+              </button>
               <button
                 onClick={() => downloadCsv(mintedModal)}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Export CSV for Factory Printer</span>
+                <span>Export CSV</span>
               </button>
               <button
                 onClick={() => setMintedModal(null)}
                 className="px-4 py-2.5 rounded-xl bg-aubergine text-white font-bold text-sm cursor-pointer"
               >
-                Close
+                Done
               </button>
             </div>
           </div>
