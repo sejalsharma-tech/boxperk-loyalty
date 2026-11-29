@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Award,
+  Camera,
   CheckCircle2,
   Gift,
   History,
@@ -12,10 +13,12 @@ import {
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { ClaimHistoryItem, ClaimResponse, Redemption, Reward } from '../types';
+import { QrScannerModal } from '../components/QrScannerModal';
 
 export const CustomerDashboard: React.FC = () => {
   const { user, refreshUser } = useAuth();
   const [codeInput, setCodeInput] = useState('');
+  const [scannerOpen, setScannerOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [claimBanner, setClaimBanner] = useState<{
     type: 'success' | 'error';
@@ -47,13 +50,12 @@ export const CustomerDashboard: React.FC = () => {
     loadData();
   }, []);
 
-  const handleClaim = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!codeInput.trim()) return;
+  const submitSerialClaim = async (serialToClaim: string) => {
+    if (!serialToClaim.trim()) return;
     setClaiming(true);
     setClaimBanner(null);
     try {
-      const res = await api.post<ClaimResponse>('/customer/claim', { code: codeInput });
+      const res = await api.post<ClaimResponse>('/customer/claim', { code: serialToClaim });
       setClaimBanner({
         type: 'success',
         text: `${res.data.message} (${res.data.product_name} • Batch ${res.data.batch_code})`,
@@ -69,6 +71,17 @@ export const CustomerDashboard: React.FC = () => {
     } finally {
       setClaiming(false);
     }
+  };
+
+  const handleClaim = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitSerialClaim(codeInput);
+  };
+
+  const handleQrDetected = async (extractedCode: string) => {
+    setScannerOpen(false);
+    setCodeInput(extractedCode);
+    await submitSerialClaim(extractedCode);
   };
 
   const handleRedeem = async (reward: Reward) => {
@@ -92,7 +105,7 @@ export const CustomerDashboard: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
       {/* Top Hero: Points Wallet + Serial Claim Panel */}
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 bg-aubergine text-white rounded-3xl p-7 shadow-lg flex flex-col justify-between">
@@ -118,14 +131,25 @@ export const CustomerDashboard: React.FC = () => {
           </div>
         </div>
 
-        {/* Claim Box Code Form */}
+        {/* Claim Box Code Form with Live QR Camera Scanner */}
         <div className="lg:col-span-7 bg-white border-2 border-aubergine/15 rounded-3xl p-7 shadow-sm">
-          <div className="flex items-center gap-2.5 text-aubergine">
-            <QrCode className="w-6 h-6" />
-            <h2 className="text-xl font-extrabold">Verify &amp; Claim Package Serial</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 text-aubergine">
+              <QrCode className="w-6 h-6" />
+              <h2 className="text-xl font-extrabold">Verify &amp; Claim Package Serial</h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setScannerOpen(true)}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-aubergine text-white hover:bg-aubergine-light text-xs font-bold transition cursor-pointer shadow-xs"
+            >
+              <Camera className="w-4 h-4 text-brand-yellow" />
+              <span>Scan QR with Camera</span>
+            </button>
           </div>
-          <p className="text-sm text-gray-600 mt-1">
-            Enter the 12-character serial printed inside your tamper-evident factory box seal.
+
+          <p className="text-sm text-gray-600 mt-1.5">
+            Scan the QR code inside your tamper-evident box seal or enter the 12-character serial manually.
           </p>
 
           <form onSubmit={handleClaim} className="mt-5 flex flex-col sm:flex-row gap-3">
@@ -182,7 +206,7 @@ export const CustomerDashboard: React.FC = () => {
             return (
               <div
                 key={reward.id}
-                className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col justify-between hover:border-aubergine/40 transition shadow-sm"
+                className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col justify-between card-elevate"
               >
                 <div>
                   <div className="flex items-center justify-between gap-2">
@@ -229,7 +253,7 @@ export const CustomerDashboard: React.FC = () => {
           </div>
           {claims.length === 0 ? (
             <p className="text-sm text-gray-500 py-6 text-center">
-              No product boxes verified yet. Enter a package serial above to earn points.
+              No product boxes verified yet. Scan a QR code or enter a serial above to earn points.
             </p>
           ) : (
             <div className="divide-y divide-gray-100">
@@ -256,9 +280,7 @@ export const CustomerDashboard: React.FC = () => {
             <h3 className="text-lg font-extrabold text-aubergine">Reward Fulfillment Status</h3>
           </div>
           {redemptions.length === 0 ? (
-            <p className="text-sm text-gray-500 py-6 text-center">
-              No rewards redeemed yet.
-            </p>
+            <p className="text-sm text-gray-500 py-6 text-center">No rewards redeemed yet.</p>
           ) : (
             <div className="divide-y divide-gray-100">
               {redemptions.map((r) => (
@@ -286,6 +308,14 @@ export const CustomerDashboard: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Live Camera QR Scanner Modal */}
+      {scannerOpen && (
+        <QrScannerModal
+          onScanSuccess={handleQrDetected}
+          onClose={() => setScannerOpen(false)}
+        />
+      )}
     </div>
   );
 };
