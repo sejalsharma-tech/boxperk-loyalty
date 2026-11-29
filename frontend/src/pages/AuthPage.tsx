@@ -1,9 +1,18 @@
 import React, { useState } from 'react';
-import { PackageCheck, ShieldAlert, QrCode, ArrowRight, Sparkles } from 'lucide-react';
+import {
+  PackageCheck,
+  ShieldCheck,
+  QrCode,
+  ArrowRight,
+  Lock,
+  Building2,
+  UserCheck,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export const AuthPage: React.FC = () => {
   const { login, register } = useAuth();
+  const [portalMode, setPortalMode] = useState<'CUSTOMER' | 'OWNER'>('CUSTOMER');
   const [isRegister, setIsRegister] = useState(false);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -18,25 +27,13 @@ export const AuthPage: React.FC = () => {
     setError('');
     setSubmitting(true);
     try {
-      if (isRegister) {
+      if (portalMode === 'CUSTOMER' && isRegister) {
         await register(fullName, email, password);
       } else {
         await login(email, password);
       }
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Authentication failed. Please try again.');
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  const quickLogin = async (demoEmail: string, demoPass: string) => {
-    setError('');
-    setSubmitting(true);
-    try {
-      await login(demoEmail, demoPass);
-    } catch (err: any) {
-      setError(err.response?.data?.detail || 'Demo login failed. Ensure FastAPI backend is running.');
+      setError(err.response?.data?.detail || 'Authentication failed. Please verify your credentials.');
     } finally {
       setSubmitting(false);
     }
@@ -44,62 +41,106 @@ export const AuthPage: React.FC = () => {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-white flex flex-col lg:flex-row">
-      {/* Left Brand Showcase Panel */}
+      {/* Left Enterprise Brand Panel */}
       <div className="lg:w-1/2 bg-aubergine text-white p-8 sm:p-14 flex flex-col justify-between">
         <div>
-          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-3.5 py-1.5 rounded-full text-xs font-semibold text-brand-yellow mb-6">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>VERIFIED FACTORY-TO-CUSTOMER LOYALTY</span>
+          <div className="inline-flex items-center gap-2 bg-white/10 border border-white/15 px-3.5 py-1.5 rounded-full text-xs font-semibold text-brand-yellow tracking-wide mb-6">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>ANTI-COUNTERFEIT &amp; LOYALTY INFRASTRUCTURE</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-tight">
-            Every Box Unlocks <span className="text-brand-yellow">Verified Rewards.</span>
+            Authentic Packaging. <span className="text-brand-yellow">Verified Rewards.</span>
           </h1>
           <p className="mt-4 text-white/80 text-base sm:text-lg max-w-xl leading-relaxed">
-            Scan the tamper-evident QR code printed inside your product box to verify authenticity,
-            earn loyalty points, and redeem exclusive factory-direct rewards.
+            Every factory-sealed unit carries a cryptographic single-use serial code. Customers
+            verify product provenance in seconds and redeem points for direct rewards in ₹ INR.
           </p>
 
           <div className="mt-10 grid sm:grid-cols-2 gap-4 max-w-xl">
-            <div className="bg-aubergine-dark/80 border border-white/15 p-4 rounded-2xl">
-              <QrCode className="w-6 h-6 text-brand-yellow mb-2" />
-              <h3 className="font-bold text-sm">Single-Use Box Seals</h3>
-              <p className="text-xs text-white/75 mt-1">
-                Cryptographic 12-character codes locked atomically upon first claim.
+            <div className="bg-aubergine-dark/85 border border-white/15 p-5 rounded-2xl">
+              <QrCode className="w-6 h-6 text-brand-yellow mb-2.5" />
+              <h3 className="font-bold text-sm">Cryptographic Box Seals</h3>
+              <p className="text-xs text-white/75 mt-1 leading-relaxed">
+                12-character SHA-256 hashed serials with atomic row-level locking prevent duplicate claims.
               </p>
             </div>
-            <div className="bg-aubergine-dark/80 border border-white/15 p-4 rounded-2xl">
-              <ShieldAlert className="w-6 h-6 text-brand-yellow mb-2" />
-              <h3 className="font-bold text-sm">Real-Time Anti-Fraud</h3>
-              <p className="text-xs text-white/75 mt-1">
-                Automated brute-force throttling, batch voiding, and audit telemetry.
+            <div className="bg-aubergine-dark/85 border border-white/15 p-5 rounded-2xl">
+              <Lock className="w-6 h-6 text-brand-yellow mb-2.5" />
+              <h3 className="font-bold text-sm">Factory Batch Governance</h3>
+              <p className="text-xs text-white/75 mt-1 leading-relaxed">
+                Real-time SKU issuance telemetry, instant batch voiding, and brute-force rate limiting.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="mt-10 pt-6 border-t border-white/15 text-xs text-white/65 flex items-center gap-2">
-          <PackageCheck className="w-4 h-4 text-brand-yellow" />
-          <span>BoxPerk Manufacturing Loyalty Platform &bull; MySQL 8.0 + FastAPI + React</span>
+        <div className="mt-10 pt-6 border-t border-white/15 text-xs text-white/65 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <PackageCheck className="w-4 h-4 text-brand-yellow" />
+            <span>BoxPerk Supply Chain Loyalty Platform</span>
+          </div>
+          <span>ISO-Grade Audit Trail</span>
         </div>
       </div>
 
-      {/* Right Auth Form Panel */}
+      {/* Right Authentication Panel */}
       <div className="lg:w-1/2 p-8 sm:p-14 flex items-center justify-center bg-white">
         <div className="w-full max-w-md">
           {scannedCode && (
             <div className="mb-6 p-3.5 rounded-xl bg-brand-yellow/20 border border-brand-yellow text-aubergine text-sm font-medium">
-              Box code <span className="font-mono font-bold">{scannedCode}</span> detected! Sign in or create an account to claim your points.
+              Package serial <span className="font-mono font-bold">{scannedCode}</span> verified in URL. Sign in to credit your loyalty wallet.
             </div>
           )}
 
+          {/* Role Portal Segmented Control */}
+          <div className="grid grid-cols-2 p-1 rounded-xl bg-gray-100 border border-gray-200 mb-6">
+            <button
+              type="button"
+              onClick={() => {
+                setPortalMode('CUSTOMER');
+                setError('');
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                portalMode === 'CUSTOMER'
+                  ? 'bg-aubergine text-white shadow-xs'
+                  : 'text-gray-600 hover:text-aubergine'
+              }`}
+            >
+              <UserCheck className="w-3.5 h-3.5" />
+              <span>Customer Portal</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setPortalMode('OWNER');
+                setIsRegister(false);
+                setError('');
+              }}
+              className={`py-2 px-3 rounded-lg text-xs font-extrabold flex items-center justify-center gap-1.5 transition cursor-pointer ${
+                portalMode === 'OWNER'
+                  ? 'bg-aubergine text-white shadow-xs'
+                  : 'text-gray-600 hover:text-aubergine'
+              }`}
+            >
+              <Building2 className="w-3.5 h-3.5" />
+              <span>Factory Operations</span>
+            </button>
+          </div>
+
           <h2 className="text-2xl font-extrabold text-aubergine">
-            {isRegister ? 'Create Customer Account' : 'Sign In to BoxPerk'}
+            {portalMode === 'OWNER'
+              ? 'Factory Operations Sign In'
+              : isRegister
+              ? 'Register Customer Account'
+              : 'Customer Wallet Sign In'}
           </h2>
           <p className="text-sm text-gray-600 mt-1">
-            {isRegister
-              ? 'Register to start claiming points from your purchased boxes.'
-              : 'Access your rewards wallet or the Factory Owner console.'}
+            {portalMode === 'OWNER'
+              ? 'Authorized plant personnel only. Manage SKU batches, rewards, and security telemetry.'
+              : isRegister
+              ? 'Create your loyalty profile to claim points from verified factory boxes.'
+              : 'Sign in to scan package codes and redeem rewards.'}
           </p>
 
           {error && (
@@ -109,7 +150,7 @@ export const AuthPage: React.FC = () => {
           )}
 
           <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            {isRegister && (
+            {portalMode === 'CUSTOMER' && isRegister && (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-aubergine mb-1">
                   Full Name
@@ -119,7 +160,7 @@ export const AuthPage: React.FC = () => {
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Sejal Sharma"
+                  placeholder="Enter your full name"
                   className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-aubergine"
                 />
               </div>
@@ -127,14 +168,14 @@ export const AuthPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-aubergine mb-1">
-                Email Address
+                {portalMode === 'OWNER' ? 'Corporate Email' : 'Email Address'}
               </label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={portalMode === 'OWNER' ? 'operations@boxperk.in' : 'name@company.in'}
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-aubergine"
               />
             </div>
@@ -149,7 +190,7 @@ export const AuthPage: React.FC = () => {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••"
+                placeholder="••••••••••••"
                 className="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:outline-none focus:border-aubergine"
               />
             </div>
@@ -159,48 +200,35 @@ export const AuthPage: React.FC = () => {
               disabled={submitting}
               className="w-full py-3 px-4 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer disabled:opacity-60"
             >
-              <span>{submitting ? 'Please wait...' : isRegister ? 'Create Account' : 'Sign In'}</span>
+              <span>
+                {submitting
+                  ? 'Authenticating...'
+                  : portalMode === 'OWNER'
+                  ? 'Access Factory Console'
+                  : isRegister
+                  ? 'Create Loyalty Account'
+                  : 'Sign In'}
+              </span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </form>
 
-          <div className="mt-4 text-center">
-            <button
-              type="button"
-              onClick={() => {
-                setIsRegister(!isRegister);
-                setError('');
-              }}
-              className="text-sm font-semibold text-aubergine hover:underline cursor-pointer"
-            >
-              {isRegister ? 'Already have an account? Sign in' : 'New customer? Create an account'}
-            </button>
-          </div>
-
-          {/* One-click Demo Credentials */}
-          <div className="mt-8 pt-6 border-t border-gray-200">
-            <p className="text-xs font-bold uppercase tracking-wider text-gray-500 mb-3">
-              Instant Demo Access
-            </p>
-            <div className="grid grid-cols-2 gap-3">
+          {portalMode === 'CUSTOMER' && (
+            <div className="mt-5 text-center">
               <button
                 type="button"
-                onClick={() => quickLogin('customer@boxperk.io', 'Customer123!')}
-                className="p-3 rounded-xl border-2 border-aubergine/20 hover:border-aubergine text-left transition cursor-pointer"
+                onClick={() => {
+                  setIsRegister(!isRegister);
+                  setError('');
+                }}
+                className="text-sm font-semibold text-aubergine hover:underline cursor-pointer"
               >
-                <div className="text-xs font-extrabold text-aubergine">Customer Demo</div>
-                <div className="text-[11px] text-gray-500 mt-0.5">Claim boxes & redeem</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => quickLogin('owner@boxperk.io', 'Owner123!')}
-                className="p-3 rounded-xl border-2 border-brand-yellow bg-brand-yellow/10 hover:bg-brand-yellow/25 text-left transition cursor-pointer"
-              >
-                <div className="text-xs font-extrabold text-aubergine">Factory Owner Demo</div>
-                <div className="text-[11px] text-gray-700 mt-0.5">Mint batches & monitor</div>
+                {isRegister
+                  ? 'Already registered? Sign in to your wallet'
+                  : 'New customer? Register for a loyalty wallet'}
               </button>
             </div>
-          </div>
+          )}
         </div>
       </div>
     </div>

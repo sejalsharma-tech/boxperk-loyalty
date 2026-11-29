@@ -7,6 +7,7 @@ import {
   QrCode,
   AlertTriangle,
   Sparkles,
+  ShieldCheck,
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -58,13 +59,12 @@ export const CustomerDashboard: React.FC = () => {
         text: `${res.data.message} (${res.data.product_name} • Batch ${res.data.batch_code})`,
       });
       setCodeInput('');
-      // Clear ?code= query param after claiming
       window.history.replaceState({}, '', window.location.pathname);
       await Promise.all([refreshUser(), loadData()]);
     } catch (err: any) {
       setClaimBanner({
         type: 'error',
-        text: err.response?.data?.detail || 'Unable to verify box code.',
+        text: err.response?.data?.detail || 'Unable to verify package serial code.',
       });
     } finally {
       setClaiming(false);
@@ -78,13 +78,13 @@ export const CustomerDashboard: React.FC = () => {
       await api.post(`/customer/rewards/${reward.id}/redeem`);
       setClaimBanner({
         type: 'success',
-        text: `Redeemed "${reward.title}" for ${reward.points_cost} points! Factory fulfillment is now pending.`,
+        text: `Redemption confirmed for "${reward.title}" (${reward.points_cost} PTS). Dispatch status is now Pending.`,
       });
       await Promise.all([refreshUser(), loadData()]);
     } catch (err: any) {
       setClaimBanner({
         type: 'error',
-        text: err.response?.data?.detail || 'Redemption failed.',
+        text: err.response?.data?.detail || 'Redemption could not be processed.',
       });
     } finally {
       setRedeemingId(null);
@@ -93,29 +93,28 @@ export const CustomerDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {/* Top Hero: Points Wallet + Box Code Claim Box */}
+      {/* Top Hero: Points Wallet + Serial Claim Panel */}
       <div className="grid lg:grid-cols-12 gap-6">
-        {/* Wallet Card */}
         <div className="lg:col-span-5 bg-aubergine text-white rounded-3xl p-7 shadow-lg flex flex-col justify-between">
           <div>
             <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider bg-white/10 text-brand-yellow px-3 py-1 rounded-full">
               <Award className="w-3.5 h-3.5" />
-              <span>Available Loyalty Balance</span>
+              <span>Verified Loyalty Wallet</span>
             </div>
             <div className="mt-5 flex items-baseline gap-2">
               <span className="text-5xl font-extrabold text-brand-yellow">
-                {user?.points_balance ?? 0}
+                {(user?.points_balance ?? 0).toLocaleString('en-IN')}
               </span>
               <span className="text-lg font-semibold text-white/80">PTS</span>
             </div>
             <p className="mt-2 text-sm text-white/75">
-              Verified boxes claimed: <strong className="text-white">{claims.length}</strong>
+              Authenticated boxes registered: <strong className="text-white">{claims.length}</strong>
             </p>
           </div>
 
-          <div className="mt-6 pt-4 border-t border-white/15 text-xs text-white/75">
-            Starter test codes available: <span className="font-mono text-brand-yellow">DEMO-BOX1-1001</span>,{' '}
-            <span className="font-mono text-brand-yellow">DEMO-BOX2-1002</span>
+          <div className="mt-6 pt-4 border-t border-white/15 text-xs text-white/75 flex items-center gap-2">
+            <ShieldCheck className="w-4 h-4 text-brand-yellow shrink-0" />
+            <span>1 Point = ₹2.00 equivalent value across factory-direct reward tiers</span>
           </div>
         </div>
 
@@ -123,10 +122,10 @@ export const CustomerDashboard: React.FC = () => {
         <div className="lg:col-span-7 bg-white border-2 border-aubergine/15 rounded-3xl p-7 shadow-sm">
           <div className="flex items-center gap-2.5 text-aubergine">
             <QrCode className="w-6 h-6" />
-            <h2 className="text-xl font-extrabold">Claim Your Product Box Code</h2>
+            <h2 className="text-xl font-extrabold">Verify &amp; Claim Package Serial</h2>
           </div>
           <p className="text-sm text-gray-600 mt-1">
-            Enter the 12-character code printed inside the factory box seal (dashes optional).
+            Enter the 12-character serial printed inside your tamper-evident factory box seal.
           </p>
 
           <form onSubmit={handleClaim} className="mt-5 flex flex-col sm:flex-row gap-3">
@@ -134,7 +133,7 @@ export const CustomerDashboard: React.FC = () => {
               type="text"
               value={codeInput}
               onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-              placeholder="e.g. DEMO-BOX1-1001"
+              placeholder="XXXX-XXXX-XXXX"
               className="flex-1 px-4 py-3.5 rounded-xl border-2 border-gray-200 focus:border-aubergine focus:outline-none font-mono text-base tracking-wider uppercase"
             />
             <button
@@ -168,9 +167,11 @@ export const CustomerDashboard: React.FC = () => {
 
       {/* Reward Storefront */}
       <section>
-        <div className="flex items-center gap-2 mb-4">
-          <Gift className="w-5 h-5 text-aubergine" />
-          <h3 className="text-xl font-extrabold text-aubergine">Reward Catalog</h3>
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Gift className="w-5 h-5 text-aubergine" />
+            <h3 className="text-xl font-extrabold text-aubergine">Factory Reward Catalog (₹ INR)</h3>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
@@ -186,14 +187,14 @@ export const CustomerDashboard: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between gap-2">
                     <span className="px-3 py-1 rounded-full bg-aubergine text-brand-yellow text-xs font-extrabold">
-                      {reward.points_cost} PTS
+                      {reward.points_cost.toLocaleString('en-IN')} PTS
                     </span>
                     <span className="text-xs font-semibold text-gray-500">
-                      {reward.stock_quantity} left
+                      {reward.stock_quantity} units available
                     </span>
                   </div>
                   <h4 className="mt-4 text-lg font-extrabold text-aubergine">{reward.title}</h4>
-                  <p className="mt-1.5 text-sm text-gray-600">{reward.description}</p>
+                  <p className="mt-1.5 text-sm text-gray-600 leading-relaxed">{reward.description}</p>
                 </div>
 
                 <button
@@ -209,9 +210,9 @@ export const CustomerDashboard: React.FC = () => {
                     ? 'Out of Stock'
                     : canAfford
                     ? redeemingId === reward.id
-                      ? 'Redeeming...'
+                      ? 'Processing...'
                       : 'Redeem Reward'
-                    : `Need ${reward.points_cost - (user?.points_balance ?? 0)} more pts`}
+                    : `Requires ${(reward.points_cost - (user?.points_balance ?? 0)).toLocaleString('en-IN')} more PTS`}
                 </button>
               </div>
             );
@@ -219,9 +220,8 @@ export const CustomerDashboard: React.FC = () => {
         </div>
       </section>
 
-      {/* Activity Tables: Claimed Boxes + Reward Redemptions */}
+      {/* Activity Tables */}
       <div className="grid lg:grid-cols-2 gap-6">
-        {/* Verified Box Claims */}
         <div className="bg-white border border-gray-200 rounded-2xl p-6">
           <div className="flex items-center gap-2 mb-4">
             <History className="w-5 h-5 text-aubergine" />
@@ -229,7 +229,7 @@ export const CustomerDashboard: React.FC = () => {
           </div>
           {claims.length === 0 ? (
             <p className="text-sm text-gray-500 py-6 text-center">
-              No boxes claimed yet. Enter a box code above to earn your first points!
+              No product boxes verified yet. Enter a package serial above to earn points.
             </p>
           ) : (
             <div className="divide-y divide-gray-100">
@@ -238,11 +238,11 @@ export const CustomerDashboard: React.FC = () => {
                   <div>
                     <div className="font-bold text-sm text-gray-900">{c.product_name}</div>
                     <div className="text-xs text-gray-500 font-mono">
-                      Batch {c.batch_code} &bull; Code ***{c.code_hint}
+                      Batch {c.batch_code} &bull; Serial ***{c.code_hint}
                     </div>
                   </div>
                   <span className="px-2.5 py-1 rounded-lg bg-brand-yellow/25 text-aubergine font-extrabold text-xs">
-                    +{c.points_earned} PTS
+                    +{c.points_earned.toLocaleString('en-IN')} PTS
                   </span>
                 </div>
               ))}
@@ -250,11 +250,10 @@ export const CustomerDashboard: React.FC = () => {
           )}
         </div>
 
-        {/* Reward Redemptions */}
         <div className="bg-white border border-gray-200 rounded-2xl p-6">
           <div className="flex items-center gap-2 mb-4">
             <Gift className="w-5 h-5 text-aubergine" />
-            <h3 className="text-lg font-extrabold text-aubergine">My Reward Redemptions</h3>
+            <h3 className="text-lg font-extrabold text-aubergine">Reward Fulfillment Status</h3>
           </div>
           {redemptions.length === 0 ? (
             <p className="text-sm text-gray-500 py-6 text-center">
@@ -266,7 +265,9 @@ export const CustomerDashboard: React.FC = () => {
                 <div key={r.id} className="py-3 flex items-center justify-between">
                   <div>
                     <div className="font-bold text-sm text-gray-900">{r.reward_title}</div>
-                    <div className="text-xs text-gray-500">Spent {r.points_spent} PTS</div>
+                    <div className="text-xs text-gray-500">
+                      {r.points_spent.toLocaleString('en-IN')} PTS redeemed
+                    </div>
                   </div>
                   <span
                     className={`px-2.5 py-1 rounded-full text-xs font-bold ${

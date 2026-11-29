@@ -28,19 +28,17 @@ export const OwnerDashboard: React.FC = () => {
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
 
-  // Batch creation state
   const [productName, setProductName] = useState('');
   const [sku, setSku] = useState('');
-  const [pointsValue, setPointsValue] = useState(200);
+  const [pointsValue, setPointsValue] = useState(250);
   const [quantity, setQuantity] = useState(12);
   const [minting, setMinting] = useState(false);
   const [mintedModal, setMintedModal] = useState<BatchCreatedResponse | null>(null);
 
-  // Reward creation state
   const [rewardTitle, setRewardTitle] = useState('');
   const [rewardDesc, setRewardDesc] = useState('');
   const [rewardCost, setRewardCost] = useState(300);
-  const [rewardStock, setRewardStock] = useState(20);
+  const [rewardStock, setRewardStock] = useState(25);
 
   const loadAll = async () => {
     const [anRes, bRes, rwRes, rdRes, logRes] = await Promise.all([
@@ -81,7 +79,9 @@ export const OwnerDashboard: React.FC = () => {
   };
 
   const handleVoidBatch = async (batchId: number) => {
-    if (!window.confirm('Void all unclaimed codes in this batch? This cannot be undone.')) return;
+    if (!window.confirm('Void all unclaimed serials in this production batch? This action is permanent.')) {
+      return;
+    }
     await api.post(`/owner/batches/${batchId}/void`);
     await loadAll();
   };
@@ -107,7 +107,7 @@ export const OwnerDashboard: React.FC = () => {
   const downloadCsv = (data: BatchCreatedResponse) => {
     const origin = window.location.origin;
     const rows = [
-      ['Batch Code', 'Product', 'SKU', 'Points', 'Box Claim Code', 'QR Deep Link'].join(','),
+      ['Batch Code', 'Product', 'SKU', 'Points', 'Box Serial Code', 'QR Deep Link'].join(','),
       ...data.generated_codes.map((code) =>
         [
           data.batch.batch_code,
@@ -123,7 +123,7 @@ export const OwnerDashboard: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `${data.batch.batch_code}_codes.csv`);
+    link.setAttribute('download', `${data.batch.batch_code}_serials.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -139,24 +139,26 @@ export const OwnerDashboard: React.FC = () => {
               Boxes Issued / Claimed
             </div>
             <div className="mt-2 text-3xl font-extrabold text-brand-yellow">
-              {analytics.total_codes_redeemed}{' '}
+              {analytics.total_codes_redeemed.toLocaleString('en-IN')}{' '}
               <span className="text-base font-normal text-white/75">
-                / {analytics.total_codes_issued}
+                / {analytics.total_codes_issued.toLocaleString('en-IN')}
               </span>
             </div>
             <div className="mt-1 text-xs text-white/80">
-              {analytics.redemption_rate_percent}% scan conversion rate
+              {analytics.redemption_rate_percent}% customer scan rate
             </div>
           </div>
 
           <div className="bg-white border border-gray-200 rounded-2xl p-5">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Circulating Points
+              Circulating Points Liability
             </div>
             <div className="mt-2 text-3xl font-extrabold text-aubergine">
-              {analytics.total_points_circulating.toLocaleString()}
+              {analytics.total_points_circulating.toLocaleString('en-IN')}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Unredeemed customer liability</div>
+            <div className="mt-1 text-xs text-gray-500">
+              Est. ₹{(analytics.total_points_circulating * 2).toLocaleString('en-IN')} reward value
+            </div>
           </div>
 
           <div className="bg-white border border-gray-200 rounded-2xl p-5">
@@ -166,12 +168,12 @@ export const OwnerDashboard: React.FC = () => {
             <div className="mt-2 text-3xl font-extrabold text-aubergine">
               {analytics.pending_redemptions}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Customer reward orders waiting</div>
+            <div className="mt-1 text-xs text-gray-500">Reward dispatches awaiting approval</div>
           </div>
 
           <div className="bg-white border border-gray-200 rounded-2xl p-5">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              24h Fraud / Duplicate Alerts
+              24h Fraud / Reuse Alerts
             </div>
             <div
               className={`mt-2 text-3xl font-extrabold ${
@@ -180,7 +182,7 @@ export const OwnerDashboard: React.FC = () => {
             >
               {analytics.fraud_alerts_24h}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Blocked reuse or invalid guesses</div>
+            <div className="mt-1 text-xs text-gray-500">Blocked duplicate or invalid attempts</div>
           </div>
         </div>
       )}
@@ -190,7 +192,7 @@ export const OwnerDashboard: React.FC = () => {
         <div className="lg:col-span-4 bg-white border-2 border-aubergine/15 rounded-2xl p-6">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <PackagePlus className="w-5 h-5" />
-            <h2 className="text-lg font-extrabold">Mint New Box Batch</h2>
+            <h2 className="text-lg font-extrabold">Mint Production Batch</h2>
           </div>
 
           <form onSubmit={handleMintBatch} className="space-y-3.5">
@@ -203,7 +205,7 @@ export const OwnerDashboard: React.FC = () => {
                 required
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                placeholder="Organic Matcha Tin 250g"
+                placeholder="Assam Orthodox Tea Chest 500g"
                 className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
               />
             </div>
@@ -216,7 +218,7 @@ export const OwnerDashboard: React.FC = () => {
                   required
                   value={sku}
                   onChange={(e) => setSku(e.target.value.toUpperCase())}
-                  placeholder="MTC-250"
+                  placeholder="ASM-500"
                   className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm font-mono uppercase focus:border-aubergine focus:outline-none"
                 />
               </div>
@@ -238,7 +240,7 @@ export const OwnerDashboard: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold uppercase text-gray-600 mb-1">
-                Box Quantity (1 - 500)
+                Batch Size (1 - 500 Boxes)
               </label>
               <input
                 type="number"
@@ -256,7 +258,7 @@ export const OwnerDashboard: React.FC = () => {
               disabled={minting}
               className="w-full py-3 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm transition cursor-pointer"
             >
-              {minting ? 'Generating Cryptographic Codes...' : 'Generate Printable QR Batch'}
+              {minting ? 'Generating Cryptographic Serials...' : 'Generate Printable QR Batch'}
             </button>
           </form>
         </div>
@@ -277,7 +279,7 @@ export const OwnerDashboard: React.FC = () => {
                 <th className="pb-3">Points</th>
                 <th className="pb-3">Claimed</th>
                 <th className="pb-3">Status</th>
-                <th className="pb-3 text-right">Action</th>
+                <th className="pb-3 text-right">Governance</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -325,7 +327,7 @@ export const OwnerDashboard: React.FC = () => {
         <div className="lg:col-span-4 bg-white border border-gray-200 rounded-2xl p-6">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <Gift className="w-5 h-5" />
-            <h2 className="text-lg font-extrabold">Add Catalog Reward</h2>
+            <h2 className="text-lg font-extrabold">Add Catalog Reward (₹)</h2>
           </div>
 
           <form onSubmit={handleCreateReward} className="space-y-3">
@@ -334,14 +336,14 @@ export const OwnerDashboard: React.FC = () => {
               required
               value={rewardTitle}
               onChange={(e) => setRewardTitle(e.target.value)}
-              placeholder="Reward Title (e.g. Free Refill Pack)"
+              placeholder="e.g. ₹750 Direct Factory Voucher"
               className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm"
             />
             <textarea
               rows={2}
               value={rewardDesc}
               onChange={(e) => setRewardDesc(e.target.value)}
-              placeholder="Short description..."
+              placeholder="Reward eligibility & fulfillment details..."
               className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm"
             />
             <div className="grid grid-cols-2 gap-3">
@@ -357,7 +359,7 @@ export const OwnerDashboard: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">Stock Qty</label>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Inventory Qty</label>
                 <input
                   type="number"
                   min={1}
@@ -384,7 +386,7 @@ export const OwnerDashboard: React.FC = () => {
           </h2>
           {redemptions.length === 0 ? (
             <p className="text-sm text-gray-500 py-8 text-center">
-              No customer reward redemptions submitted yet.
+              No customer reward redemptions awaiting dispatch.
             </p>
           ) : (
             <table className="w-full text-left text-sm">
@@ -393,7 +395,7 @@ export const OwnerDashboard: React.FC = () => {
                   <th className="pb-3">Customer</th>
                   <th className="pb-3">Reward</th>
                   <th className="pb-3">Status</th>
-                  <th className="pb-3 text-right">Fulfillment</th>
+                  <th className="pb-3 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -405,7 +407,9 @@ export const OwnerDashboard: React.FC = () => {
                     </td>
                     <td className="py-3">
                       <div className="font-semibold">{r.reward_title}</div>
-                      <div className="text-xs text-aubergine font-bold">{r.points_spent} PTS</div>
+                      <div className="text-xs text-aubergine font-bold">
+                        {r.points_spent.toLocaleString('en-IN')} PTS
+                      </div>
                     </td>
                     <td className="py-3">
                       <span
@@ -426,7 +430,7 @@ export const OwnerDashboard: React.FC = () => {
                           <button
                             onClick={() => handleRedemptionAction(r.id, 'FULFILLED')}
                             className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer"
-                            title="Mark Fulfilled"
+                            title="Approve & Mark Fulfilled"
                           >
                             <Check className="w-4 h-4" />
                           </button>
@@ -448,11 +452,11 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Real-Time Security & Fraud Audit Log */}
+      {/* Security Audit Log */}
       <div className="bg-white border border-gray-200 rounded-2xl p-6">
         <div className="flex items-center gap-2 text-aubergine mb-4">
           <Activity className="w-5 h-5" />
-          <h2 className="text-lg font-extrabold">Security & Anti-Fraud Telemetry Log</h2>
+          <h2 className="text-lg font-extrabold">Security &amp; Anti-Fraud Telemetry Log</h2>
         </div>
 
         <div className="space-y-2 max-h-72 overflow-y-auto">
@@ -486,17 +490,17 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Printable QR Codes Modal after Batch Minting */}
+      {/* Printable QR Codes Modal */}
       {mintedModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="bg-aubergine text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <h3 className="font-extrabold text-lg">
-                  Batch Ready for Factory Printing: {mintedModal.batch.batch_code}
+                  Production Serials Ready: {mintedModal.batch.batch_code}
                 </h3>
                 <p className="text-xs text-brand-yellow">
-                  Save or print these QR labels now—plaintext codes are hashed in MySQL for security.
+                  Export or print these QR labels now—plaintext serials are SHA-256 hashed in MySQL.
                 </p>
               </div>
               <button
@@ -533,13 +537,13 @@ export const OwnerDashboard: React.FC = () => {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm cursor-pointer"
               >
                 <Download className="w-4 h-4" />
-                <span>Download CSV for Printer</span>
+                <span>Export CSV for Factory Printer</span>
               </button>
               <button
                 onClick={() => setMintedModal(null)}
                 className="px-4 py-2.5 rounded-xl bg-aubergine text-white font-bold text-sm cursor-pointer"
               >
-                Done
+                Close
               </button>
             </div>
           </div>

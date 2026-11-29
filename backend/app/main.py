@@ -4,7 +4,12 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.api import auth, customer, owner
 from app.core.config import settings
 from app.core.database import SessionLocal
-from app.core.security import get_password_hash, hash_box_code, normalize_box_code
+from app.core.security import (
+    generate_raw_box_code,
+    get_password_hash,
+    hash_box_code,
+    normalize_box_code,
+)
 from app.models.models import (
     BatchStatus,
     BoxCode,
@@ -19,68 +24,58 @@ from app.models.models import (
 def seed_initial_data():
     db = SessionLocal()
     try:
-        # 1. Seed Factory Owner & Demo Customer
-        if not db.query(User).filter(User.email == "owner@boxperk.io").first():
+        # 1. Seed Factory Operations Owner Account
+        if not db.query(User).filter(User.email == "operations@boxperk.in").first():
             db.add(
                 User(
-                    email="owner@boxperk.io",
-                    full_name="Factory Operations Lead",
-                    hashed_password=get_password_hash("Owner123!"),
+                    email="operations@boxperk.in",
+                    full_name="Rajeshwari Nair (Plant Head)",
+                    hashed_password=get_password_hash("PlantOps@2026"),
                     role=UserRole.OWNER,
                     points_balance=0,
                 )
             )
-        if not db.query(User).filter(User.email == "customer@boxperk.io").first():
-            db.add(
-                User(
-                    email="customer@boxperk.io",
-                    full_name="Aarav Mehta",
-                    hashed_password=get_password_hash("Customer123!"),
-                    role=UserRole.CUSTOMER,
-                    points_balance=150,
-                )
-            )
 
-        # 2. Seed Reward Catalog
+        # 2. Seed Production Reward Catalog (Priced in INR ₹)
         if db.query(Reward).count() == 0:
             db.add_all(
                 [
                     Reward(
-                        title="$10 Factory Direct Voucher",
-                        description="Instant discount code redeemable on your next direct order.",
-                        points_cost=200,
-                        stock_quantity=50,
+                        title="₹500 Direct Order Cashback Voucher",
+                        description="Instant ₹500 credit redeemable against your next direct factory box purchase.",
+                        points_cost=250,
+                        stock_quantity=100,
                     ),
                     Reward(
-                        title="Limited Edition Insulated Flask",
-                        description="Matte Aubergine stainless steel bottle shipped to your door.",
-                        points_cost=500,
-                        stock_quantity=25,
+                        title="₹1,499 Matte Aubergine Insulated Flask",
+                        description="Double-walled 750ml stainless steel vacuum flask with engraved factory crest.",
+                        points_cost=600,
+                        stock_quantity=40,
                     ),
                     Reward(
-                        title="VIP Factory Sample Box",
-                        description="Curated mystery box of upcoming seasonal product releases.",
-                        points_cost=1000,
-                        stock_quantity=10,
+                        title="₹3,500 Executive Artisan Reserve Hamper",
+                        description="Curated priority box featuring full-size flagship batches and limited seasonal releases.",
+                        points_cost=1200,
+                        stock_quantity=15,
                     ),
                 ]
             )
 
-        # 3. Seed Starter Demo Batch with 3 known codes for testing/live demo
+        # 3. Seed Initial Production Batch (Cryptographic codes only)
         if db.query(ProductBatch).count() == 0:
-            starter_codes = ["DEMO-BOX1-1001", "DEMO-BOX2-1002", "DEMO-BOX3-1003"]
             batch = ProductBatch(
-                batch_code="BCH-STARTER-2026",
-                product_name="Artisan Roast Coffee Box (500g)",
-                sku="ARC-500",
+                batch_code="BCH-SLK500-202611",
+                product_name="Single-Origin Estate Filter Coffee (500g Box)",
+                sku="SLK-500",
                 points_value=250,
-                quantity=len(starter_codes),
+                quantity=10,
                 status=BatchStatus.ACTIVE,
             )
             db.add(batch)
             db.flush()
 
-            for raw in starter_codes:
+            for _ in range(10):
+                raw = generate_raw_box_code()
                 norm = normalize_box_code(raw)
                 db.add(
                     BoxCode(
@@ -103,7 +98,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(
-    title="BoxPerk Customer Loyalty API",
+    title="BoxPerk Enterprise Loyalty API",
     version="1.0.0",
     lifespan=lifespan,
 )
@@ -124,4 +119,4 @@ app.include_router(owner.router, prefix="/api")
 
 @app.get("/api/health")
 def health_check():
-    return {"status": "ok", "service": "boxperk-api"}
+    return {"status": "ok", "service": "boxperk-enterprise-api"}
