@@ -1,42 +1,48 @@
 import React from 'react';
-import { PackageCheck, LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
+import { LogOut, ShieldCheck, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { BrandLogo } from './BrandLogo';
 
 export const Navbar: React.FC = () => {
   const { user, logout } = useAuth();
 
   return (
-    <header className="bg-aubergine text-white shadow-md sticky top-0 z-40">
+    <header className="bg-aubergine text-white shadow-md sticky top-0 z-40 border-b border-white/10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="bg-brand-yellow text-aubergine p-2 rounded-xl shadow-sm">
-            <PackageCheck className="w-6 h-6 stroke-[2.5]" />
-          </div>
+        <div className="flex items-center gap-3 group cursor-pointer">
+          <BrandLogo size={38} variant="light" />
           <div>
-            <span className="text-xl font-extrabold tracking-tight">BoxPerk</span>
-            <span className="ml-2 text-xs uppercase tracking-widest bg-aubergine-light text-brand-yellow px-2 py-0.5 rounded-full font-semibold">
-              Loyalty Engine
-            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-xl font-extrabold tracking-tight">BoxPerk</span>
+              <span className="text-[10px] uppercase tracking-widest bg-aubergine-light border border-brand-yellow/30 text-brand-yellow px-2 py-0.5 rounded-full font-bold">
+                Enterprise
+              </span>
+            </div>
+            <p className="text-[11px] text-white/65 hidden sm:block leading-none mt-0.5">
+              Verified Supply Chain Rewards
+            </p>
           </div>
         </div>
 
         {user && (
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center gap-2 bg-aubergine-dark/70 border border-white/15 px-3.5 py-1.5 rounded-full text-sm">
+          <div className="flex items-center gap-4 animate-fade-up">
+            <div className="hidden sm:flex items-center gap-2.5 bg-aubergine-dark/80 border border-white/15 px-3.5 py-1.5 rounded-full text-sm">
               {user.role === 'OWNER' ? (
                 <ShieldCheck className="w-4 h-4 text-brand-yellow" />
               ) : (
                 <UserIcon className="w-4 h-4 text-brand-yellow" />
               )}
               <span className="font-medium text-white">{user.full_name}</span>
-              <span className="text-xs px-2 py-0.5 rounded bg-brand-yellow text-aubergine font-bold">
-                {user.role === 'OWNER' ? 'FACTORY OWNER' : `${user.points_balance} PTS`}
+              <span className="text-xs px-2.5 py-0.5 rounded-full bg-brand-yellow text-aubergine font-extrabold">
+                {user.role === 'OWNER'
+                  ? 'PLANT OPERATIONS'
+                  : `${user.points_balance.toLocaleString('en-IN')} PTS`}
               </span>
             </div>
 
             <button
               onClick={logout}
-              className="flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-brand-yellow transition cursor-pointer"
+              className="flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-brand-yellow transition-colors duration-200 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span>Sign Out</span>
