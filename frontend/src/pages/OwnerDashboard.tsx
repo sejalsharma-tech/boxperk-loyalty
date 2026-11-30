@@ -130,7 +130,7 @@ export const OwnerDashboard: React.FC = () => {
       ...auditLogs.map((l) => [
         `"${new Date(l.created_at).toLocaleString("en-IN")}"`,
         l.action,
-        `"${l.details.replace(/"/g, "'")}"`,
+        `"${(l.details || "").replace(/"/g, "'")}"`,
         l.ip_address
       ].join(","))
     ];
