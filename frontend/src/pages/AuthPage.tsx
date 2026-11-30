@@ -29,6 +29,7 @@ export const AuthPage: React.FC = () => {
   const [legalModal, setLegalModal] = useState<'TERMS' | 'PRIVACY' | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [demoUnboxed, setDemoUnboxed] = useState(false);
 
   // Clean any leftover dashboard hash (#customer-telemetry, #dispatch-queue, etc.) on landing
   useEffect(() => {
@@ -153,14 +154,17 @@ export const AuthPage: React.FC = () => {
             <div className="mt-3.5 flex items-center justify-between text-xs">
               <div>
                 <div className="text-white/60 uppercase text-[10px] font-bold">Pack Code</div>
-                <div className="font-mono font-extrabold text-sm tracking-widest text-white mt-0.5">
-                  XXXX-XXXX-XXXX
+                <div className="font-mono font-extrabold text-sm tracking-widest text-white mt-0.5 flex items-center gap-2">
+                  <span>{demoUnboxed ? "KLJ9-8842-BOTL" : "XXXX-XXXX-XXXX"}</span>
+                  <button type="button" onClick={() => setDemoUnboxed(!demoUnboxed)} className="text-[10px] font-sans font-extrabold bg-brand-yellow text-aubergine px-2 py-0.5 rounded-md hover:bg-brand-yellow-hover transition cursor-pointer">
+                    {demoUnboxed ? "Hide Seal" : "Preview Unbox"}
+                  </button>
                 </div>
               </div>
               <div className="text-right">
                 <div className="text-white/60 uppercase text-[10px] font-bold">Instant Credit</div>
                 <div className="font-extrabold text-sm text-brand-yellow mt-0.5">
-                  +250 to 500 pts
+                  {demoUnboxed ? "+450 pts Verified!" : "+250 to 500 pts"}
                 </div>
               </div>
             </div>

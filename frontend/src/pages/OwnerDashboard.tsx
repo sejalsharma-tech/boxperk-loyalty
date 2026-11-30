@@ -123,6 +123,28 @@ export const OwnerDashboard: React.FC = () => {
     await loadAll();
   };
 
+  
+  const exportSecurityCsv = () => {
+    const rows = [
+      ["Timestamp", "Event Type", "Details (Customer Email & Action)", "Client IP"].join(","),
+      ...auditLogs.map((l) => [
+        `"${new Date(l.created_at).toLocaleString("en-IN")}"`,
+        l.action,
+        `"${l.details.replace(/"/g, "'")}"`,
+        l.ip_address
+      ].join(","))
+    ];
+    const blob = new Blob([rows.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", "Khulja_Security_And_Login_Audit.csv");
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    pushToast("success", "Audit CSV Exported", "Full customer login and fraud log report saved.");
+  };
+
   const downloadCsv = (data: BatchCreatedResponse) => {
     const origin = window.location.origin;
     const rows = [
@@ -514,6 +536,7 @@ export const OwnerDashboard: React.FC = () => {
               <button onClick={() => setLogFilter('ALL')} className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${logFilter === 'ALL' ? 'bg-aubergine text-white shadow-2xs' : 'text-gray-600 hover:text-aubergine'}`}>
                 All Events ({auditLogs.length})
               </button>
+              <button onClick={exportSecurityCsv} className="inline-flex items-center gap-1 px-3 py-1 rounded-lg text-xs font-bold bg-white border border-gray-200 text-aubergine hover:border-aubergine transition cursor-pointer"><Download className="w-3.5 h-3.5" /><span>Export CSV</span></button>
               <button onClick={() => setLogFilter('FRAUD_ONLY')} className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${logFilter === 'FRAUD_ONLY' ? 'bg-red-600 text-white shadow-2xs' : 'text-red-700 hover:bg-red-50'}`}>
                 Fraud Alerts Only
               </button>
