@@ -12,6 +12,7 @@ import {
   Gift,
   Activity,
   Search,
+  Layers,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../api/client';
@@ -101,11 +102,19 @@ export const OwnerDashboard: React.FC = () => {
   };
 
   const handleVoidBatch = async (batchId: number) => {
-    if (!window.confirm('Cancel all unclaimed codes in this packaging batch? Customers will no longer be able to claim them.')) {
+    if (
+      !window.confirm(
+        'Cancel all unclaimed codes in this packaging batch? Customers will no longer be able to claim them.'
+      )
+    ) {
       return;
     }
     await api.post(`/owner/batches/${batchId}/void`);
-    pushToast('error', 'Batch Cancelled', 'All remaining unclaimed codes in this batch have been deactivated.');
+    pushToast(
+      'error',
+      'Batch Cancelled',
+      'All remaining unclaimed codes in this batch have been deactivated.'
+    );
     await loadAll();
   };
 
@@ -179,6 +188,39 @@ export const OwnerDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
+      {/* Factory Operations Header & Quick Jump Links */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-aubergine tracking-tight">
+            Factory Operations Console
+          </h1>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Print box QR batches, manage ₹ store rewards, approve customer orders, and monitor scan security.
+          </p>
+        </div>
+
+        <nav className="flex flex-wrap items-center gap-2 text-xs font-bold">
+          <a
+            href="#packaging-batches"
+            className="px-3.5 py-2 rounded-xl bg-aubergine text-white hover:bg-aubergine-light transition"
+          >
+            Packaging Batches
+          </a>
+          <a
+            href="#dispatch-queue"
+            className="px-3.5 py-2 rounded-xl bg-gray-100 text-aubergine hover:bg-brand-yellow/30 transition"
+          >
+            Dispatch Queue ({analytics?.pending_redemptions ?? 0})
+          </a>
+          <a
+            href="#security-feed"
+            className="px-3.5 py-2 rounded-xl bg-gray-100 text-aubergine hover:bg-brand-yellow/30 transition"
+          >
+            Security Log
+          </a>
+        </nav>
+      </div>
+
       {/* Factory KPI Overview */}
       {analytics && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -258,7 +300,8 @@ export const OwnerDashboard: React.FC = () => {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             {batches.slice(0, 4).map((b) => {
               const issuedWidth = Math.round((b.quantity / maxBatchQty) * 100);
-              const claimedWidth = b.quantity > 0 ? Math.round((b.redeemed_count / b.quantity) * 100) : 0;
+              const claimedWidth =
+                b.quantity > 0 ? Math.round((b.redeemed_count / b.quantity) * 100) : 0;
               return (
                 <div key={b.id} className="p-4 rounded-xl bg-gray-50 border border-gray-100">
                   <div className="flex items-center justify-between text-xs font-extrabold text-aubergine">
@@ -288,7 +331,7 @@ export const OwnerDashboard: React.FC = () => {
       )}
 
       {/* Create Packaging Batch + Active Batches Table */}
-      <div className="grid lg:grid-cols-12 gap-6">
+      <div id="packaging-batches" className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 bg-white border-2 border-aubergine/15 rounded-2xl p-6 shadow-xs">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <PackagePlus className="w-5 h-5" />
@@ -312,7 +355,9 @@ export const OwnerDashboard: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">SKU Code</label>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">
+                  SKU Code
+                </label>
                 <input
                   type="text"
                   required
@@ -452,8 +497,46 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       </div>
 
+      {/* Live Store Inventory Strip */}
+      <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2 text-aubergine">
+            <Layers className="w-5 h-5" />
+            <h2 className="text-lg font-extrabold">Live Customer Store Stock (₹ INR)</h2>
+          </div>
+          <span className="text-xs font-semibold text-gray-500">{rewards.length} Active Items</span>
+        </div>
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          {rewards.map((rw) => {
+            const lowStock = rw.stock_quantity < 10;
+            return (
+              <div
+                key={rw.id}
+                className="p-4 rounded-xl border border-gray-100 bg-gray-50/70 flex items-center justify-between gap-3"
+              >
+                <div className="min-w-0">
+                  <div className="font-bold text-sm text-aubergine truncate">{rw.title}</div>
+                  <div className="text-xs text-gray-500 mt-0.5">
+                    {rw.points_cost.toLocaleString('en-IN')} pts required
+                  </div>
+                </div>
+                <span
+                  className={`px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${
+                    lowStock
+                      ? 'bg-amber-100 text-amber-900 border border-amber-300'
+                      : 'bg-white text-aubergine border border-gray-200'
+                  }`}
+                >
+                  {rw.stock_quantity} left
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
       {/* Add Store Reward + Customer Dispatch Queue */}
-      <div className="grid lg:grid-cols-12 gap-6">
+      <div id="dispatch-queue" className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <Gift className="w-5 h-5" />
@@ -619,7 +702,7 @@ export const OwnerDashboard: React.FC = () => {
       </div>
 
       {/* Scan & Security Activity Log */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
+      <div id="security-feed" className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
         <div className="flex items-center gap-2 text-aubergine mb-4">
           <Activity className="w-5 h-5" />
           <h2 className="text-lg font-extrabold">Recent Scan &amp; Security Activity</h2>

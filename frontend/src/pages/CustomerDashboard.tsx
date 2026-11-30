@@ -6,6 +6,7 @@ import {
   ClipboardPaste,
   Copy,
   Crown,
+  Download,
   Gift,
   History,
   QrCode,
@@ -15,6 +16,8 @@ import {
   Ticket,
   X,
   HelpCircle,
+  Truck,
+  Star,
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -22,6 +25,7 @@ import { ClaimHistoryItem, ClaimResponse, Redemption, Reward } from '../types';
 import { QrScannerModal } from '../components/QrScannerModal';
 import { BrandLogo } from '../components/BrandLogo';
 import { ToastBanner, ToastItem } from '../components/ToastBanner';
+import { CelebrationBurst } from '../components/CelebrationBurst';
 
 function formatSerialCode(raw: string): string {
   const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
@@ -34,6 +38,7 @@ export const CustomerDashboard: React.FC = () => {
   const [codeInput, setCodeInput] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const [initialLoading, setInitialLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [rewardFilter, setRewardFilter] = useState<'ALL' | 'AFFORDABLE'>('ALL');
@@ -103,18 +108,21 @@ export const CustomerDashboard: React.FC = () => {
     lifetimeEarned >= 2500
       ? {
           name: 'Platinum VIP',
-          subtitle: 'Highest status unlocked — priority shipping on every reward',
+          subtitle: 'Highest status unlocked — free express delivery & VIP hampers',
+          perk: 'VIP Priority Dispatch + Exclusive Festive Boxes',
           progress: 100,
         }
       : lifetimeEarned >= 1000
       ? {
           name: 'Gold Member',
           subtitle: `Earn ${(2500 - lifetimeEarned).toLocaleString('en-IN')} more pts to unlock Platinum VIP`,
+          perk: 'Free Courier Shipping on Physical Rewards',
           progress: Math.min(100, Math.round(((lifetimeEarned - 1000) / 1500) * 100)),
         }
       : {
           name: 'Silver Member',
           subtitle: `Earn ${(1000 - lifetimeEarned).toLocaleString('en-IN')} more pts to upgrade to Gold`,
+          perk: 'Instant ₹ Cashback Vouchers & Pack Verification',
           progress: Math.min(100, Math.round((lifetimeEarned / 1000) * 100)),
         };
 
@@ -127,6 +135,8 @@ export const CustomerDashboard: React.FC = () => {
       const msg = `${res.data.message} Confirmed authentic: ${res.data.product_name}.`;
       setClaimBanner({ type: 'success', text: msg });
       pushToast('success', 'Points Added to Your Wallet!', msg);
+      setCelebrate(true);
+      setTimeout(() => setCelebrate(false), 2000);
       setCodeInput('');
       window.history.replaceState({}, '', window.location.pathname);
       await Promise.all([refreshUser(), loadData()]);
@@ -192,6 +202,37 @@ export const CustomerDashboard: React.FC = () => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const downloadStatementCsv = () => {
+    const rows = [
+      ['Date', 'Activity Type', 'Description', 'Points Change'].join(','),
+      ...claims.map((c) =>
+        [
+          new Date(c.claimed_at).toLocaleDateString('en-IN'),
+          'PACK_VERIFIED',
+          `"${c.product_name} (***${c.code_hint})"`,
+          `+${c.points_earned}`,
+        ].join(',')
+      ),
+      ...redemptions.map((r) =>
+        [
+          new Date(r.redeemed_at).toLocaleDateString('en-IN'),
+          'REWARD_CLAIMED',
+          `"${r.reward_title} (${r.status})"`,
+          `-${r.points_spent}`,
+        ].join(',')
+      ),
+    ];
+    const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `Khulja_Reward_Statement_${user?.full_name?.replace(/\s+/g, '_')}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    pushToast('success', 'Statement Downloaded', 'Your points ledger CSV has been saved.');
+  };
+
   const visibleRewards = rewards.filter((r) =>
     rewardFilter === 'AFFORDABLE' ? (user?.points_balance ?? 0) >= r.points_cost : true
   );
@@ -209,7 +250,7 @@ export const CustomerDashboard: React.FC = () => {
           </p>
         </div>
 
-        <nav className="flex items-center gap-2 text-xs font-bold">
+        <nav className="flex flex-wrap items-center gap-2 text-xs font-bold">
           <a
             href="#register-pack"
             className="px-3.5 py-2 rounded-xl bg-aubergine text-white hover:bg-aubergine-light transition"
@@ -228,12 +269,24 @@ export const CustomerDashboard: React.FC = () => {
           >
             My Vouchers ({redemptions.length})
           </a>
+          {(claims.length > 0 || redemptions.length > 0) && (
+            <button
+              onClick={downloadStatementCsv}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-gray-200 text-aubergine hover:border-aubergine transition cursor-pointer"
+              title="Download your points statement"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span>Statement</span>
+            </button>
+          )}
         </nav>
       </div>
 
       {/* Top Membership Pass + Register Box Panel */}
       <div id="register-pack" className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 bg-aubergine-aurora text-white rounded-3xl p-7 shadow-xl flex flex-col justify-between relative overflow-hidden border border-white/15">
+          <CelebrationBurst active={celebrate} />
+
           <div
             className="pointer-events-none absolute -bottom-16 -right-16 w-64 h-64 rounded-full opacity-20"
             style={{ background: 'radial-gradient(circle, #ECB22E 0%, transparent 70%)' }}
@@ -265,8 +318,8 @@ export const CustomerDashboard: React.FC = () => {
             </p>
 
             {/* Tier Progress Bar */}
-            <div className="mt-5 glass-dark rounded-2xl p-3.5">
-              <div className="flex items-center justify-between text-xs mb-1.5">
+            <div className="mt-5 glass-dark rounded-2xl p-3.5 space-y-2">
+              <div className="flex items-center justify-between text-xs">
                 <span className="text-white/90 font-medium">{tierInfo.subtitle}</span>
                 <span className="text-brand-yellow font-extrabold">{tierInfo.progress}%</span>
               </div>
@@ -275,6 +328,10 @@ export const CustomerDashboard: React.FC = () => {
                   className="h-full bg-brand-yellow rounded-full transition-all duration-700"
                   style={{ width: `${tierInfo.progress}%` }}
                 />
+              </div>
+              <div className="flex items-center gap-1.5 text-[11px] text-brand-yellow/90 pt-0.5">
+                <Star className="w-3 h-3 shrink-0" />
+                <span>Active Benefit: {tierInfo.perk}</span>
               </div>
             </div>
           </div>
@@ -439,6 +496,7 @@ export const CustomerDashboard: React.FC = () => {
             {visibleRewards.map((reward) => {
               const canAfford = (user?.points_balance ?? 0) >= reward.points_cost;
               const outOfStock = reward.stock_quantity <= 0;
+              const isVoucher = reward.title.toLowerCase().includes('voucher') || reward.title.toLowerCase().includes('cashback');
 
               return (
                 <div
@@ -450,8 +508,18 @@ export const CustomerDashboard: React.FC = () => {
                       <span className="px-3 py-1 rounded-full bg-aubergine text-brand-yellow text-xs font-extrabold">
                         {reward.points_cost.toLocaleString('en-IN')} pts
                       </span>
-                      <span className="text-xs font-semibold text-gray-500">
-                        {reward.stock_quantity} left in stock
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-gray-500 bg-gray-100 px-2.5 py-0.5 rounded-full">
+                        {isVoucher ? (
+                          <>
+                            <Ticket className="w-3 h-3 text-aubergine" />
+                            <span>Instant E-Voucher</span>
+                          </>
+                        ) : (
+                          <>
+                            <Truck className="w-3 h-3 text-aubergine" />
+                            <span>Free Doorstep Delivery</span>
+                          </>
+                        )}
                       </span>
                     </div>
                     <h4 className="mt-4 text-lg font-extrabold text-aubergine">{reward.title}</h4>
@@ -460,23 +528,28 @@ export const CustomerDashboard: React.FC = () => {
                     </p>
                   </div>
 
-                  <button
-                    onClick={() => handleRedeem(reward)}
-                    disabled={!canAfford || outOfStock || redeemingId === reward.id}
-                    className={`mt-6 w-full py-3 px-4 rounded-xl font-extrabold text-sm transition cursor-pointer ${
-                      canAfford && !outOfStock
-                        ? 'bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine btn-gold-shimmer shadow-2xs'
-                        : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    }`}
-                  >
-                    {outOfStock
-                      ? 'Out of Stock'
-                      : canAfford
-                      ? redeemingId === reward.id
-                        ? 'Confirming Claim...'
-                        : 'Claim Reward'
-                      : `Collect ${(reward.points_cost - (user?.points_balance ?? 0)).toLocaleString('en-IN')} more pts`}
-                  </button>
+                  <div className="mt-6">
+                    <div className="text-[11px] font-semibold text-gray-400 mb-2">
+                      {reward.stock_quantity} left in stock
+                    </div>
+                    <button
+                      onClick={() => handleRedeem(reward)}
+                      disabled={!canAfford || outOfStock || redeemingId === reward.id}
+                      className={`w-full py-3 px-4 rounded-xl font-extrabold text-sm transition cursor-pointer ${
+                        canAfford && !outOfStock
+                          ? 'bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine btn-gold-shimmer shadow-2xs'
+                          : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                      }`}
+                    >
+                      {outOfStock
+                        ? 'Out of Stock'
+                        : canAfford
+                        ? redeemingId === reward.id
+                          ? 'Confirming Claim...'
+                          : 'Claim Reward'
+                        : `Collect ${(reward.points_cost - (user?.points_balance ?? 0)).toLocaleString('en-IN')} more pts`}
+                    </button>
+                  </div>
                 </div>
               );
             })}
