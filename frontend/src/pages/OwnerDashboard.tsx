@@ -11,6 +11,14 @@ import { ToastBanner, ToastItem } from '../components/ToastBanner';
 import { IndianProductCardVisual } from '../components/IndianProductArt';
 import { FloatingBottlesBg } from '../components/FloatingBottlesBg';
 
+
+const BOTTLE_PRESETS = [
+  { label: 'Copper 1L', name: 'Pure Hammered Copper Water Bottle (1L)', sku: 'CPR-1000', pts: 450 },
+  { label: 'Vacuum Flask 750ml', name: 'Matte Aubergine Insulated Vacuum Flask (750ml)', sku: 'FLK-750', pts: 350 },
+  { label: 'Glass Sipper 650ml', name: 'Borosilicate Glass Detox Sipper Bottle (650ml)', sku: 'GLS-650', pts: 300 },
+  { label: 'Smart LED 1L', name: 'Smart Temperature LED Steel Sports Bottle (1L)', sku: 'LED-1000', pts: 500 },
+];
+
 interface CustomerActivityRow {
   id: number;
   full_name: string;
@@ -40,6 +48,7 @@ export const OwnerDashboard: React.FC = () => {
   const [sku, setSku] = useState('');
   const [pointsValue, setPointsValue] = useState(250);
   const [quantity, setQuantity] = useState(12);
+  const [shiftLine, setShiftLine] = useState('Line A • Standard');
   const [minting, setMinting] = useState(false);
   const [mintedModal, setMintedModal] = useState<BatchCreatedResponse | null>(null);
 
@@ -82,7 +91,7 @@ export const OwnerDashboard: React.FC = () => {
     setMinting(true);
     try {
       const res = await api.post<BatchCreatedResponse>('/owner/batches', {
-        product_name: productName,
+        product_name: shiftLine && shiftLine !== 'Line A • Standard' ? `${productName} [${shiftLine}]` : productName,
         sku,
         points_value: Number(pointsValue),
         quantity: Number(quantity),
@@ -272,31 +281,76 @@ export const OwnerDashboard: React.FC = () => {
 
         <div id="packaging-batches" className="grid lg:grid-cols-12 gap-6">
           <div className="lg:col-span-4 bg-white border-2 border-aubergine/15 rounded-2xl p-6 shadow-xs">
-            <div className="flex items-center gap-2 text-aubergine mb-4">
-              <PackagePlus className="w-5 h-5" />
-              <h2 className="text-lg font-extrabold">Create Bottle Packaging Batch</h2>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2 text-aubergine">
+                <PackagePlus className="w-5 h-5" />
+                <h2 className="text-lg font-extrabold">Create Bottle Packaging Batch</h2>
+              </div>
             </div>
-            <form onSubmit={handleMintBatch} className="space-y-3.5">
+
+            {/* One-Click Bottle Model Presets */}
+            <div className="mb-3.5">
+              <div className="text-[10px] font-extrabold uppercase tracking-wider text-gray-400 mb-1.5">
+                Quick-Fill Bottle Preset
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {BOTTLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.sku}
+                    type="button"
+                    onClick={() => {
+                      setProductName(preset.name);
+                      setSku(preset.sku);
+                      setPointsValue(preset.pts);
+                    }}
+                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-aubergine/5 hover:bg-brand-yellow/35 text-aubergine border border-aubergine/15 transition cursor-pointer"
+                  >
+                    + {preset.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <form onSubmit={handleMintBatch} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Bottle Model Name</label>
-                <input type="text" required value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g. Pure Hammered Copper Bottle (1L)" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none" />
+                <input type="text" required value={productName} onChange={(e) => setProductName(e.target.value)} placeholder="e.g. Pure Hammered Copper Bottle (1L)" className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold uppercase text-gray-600 mb-1">SKU Code</label>
-                  <input type="text" required value={sku} onChange={(e) => setSku(e.target.value.toUpperCase())} placeholder="CPR-1000" className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-mono uppercase focus:border-aubergine focus:outline-none" />
+                  <input type="text" required value={sku} onChange={(e) => setSku(e.target.value.toUpperCase())} placeholder="CPR-1000" className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm font-mono uppercase focus:border-aubergine focus:outline-none" />
                 </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Points / Box</label>
-                  <input type="number" min={10} max={10000} required value={pointsValue} onChange={(e) => setPointsValue(Number(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none" />
+                  <input type="number" min={10} max={10000} required value={pointsValue} onChange={(e) => setPointsValue(Number(e.target.value))} className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none" />
                 </div>
               </div>
-              <div>
-                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Number of Boxes (1 - 500)</label>
-                <input type="number" min={1} max={500} required value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none" />
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Boxes (1 - 500)</label>
+                  <input type="number" min={1} max={500} required value={quantity} onChange={(e) => setQuantity(Number(e.target.value))} className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none" />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Production Line</label>
+                  <select value={shiftLine} onChange={(e) => setShiftLine(e.target.value)} className="w-full px-2.5 py-2 rounded-xl border border-gray-300 text-xs font-semibold text-aubergine bg-white focus:border-aubergine focus:outline-none">
+                    <option value="Line A • Standard">Line A • Standard</option>
+                    <option value="Line B • Festive Edition">Line B • Festive Edition</option>
+                    <option value="QC Export Reserve">QC Export Reserve</option>
+                  </select>
+                </div>
               </div>
+
+              {/* Live Batch Points Liability Summary */}
+              <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-200/80 flex items-center justify-between text-xs">
+                <span className="text-gray-500 font-medium">Total Batch Value:</span>
+                <span className="font-extrabold text-aubergine">
+                  {(quantity * pointsValue).toLocaleString('en-IN')} pts (₹{(quantity * pointsValue * 2).toLocaleString('en-IN')})
+                </span>
+              </div>
+
               <button type="submit" disabled={minting} className="w-full py-3 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm transition cursor-pointer btn-gold-shimmer">
-                {minting ? 'Creating QR Labels...' : 'Generate QR Sticker Sheet'}
+                {minting ? 'Creating QR Labels...' : `Generate ${quantity} QR Stickers`}
               </button>
             </form>
           </div>
