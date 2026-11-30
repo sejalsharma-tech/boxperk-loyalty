@@ -10,6 +10,7 @@ import {
   X,
   Gift,
   Activity,
+  Search,
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import api from '../api/client';
@@ -28,6 +29,11 @@ export const OwnerDashboard: React.FC = () => {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+
+  // Filter states
+  const [batchFilter, setBatchFilter] = useState<'ALL' | 'ACTIVE' | 'VOID'>('ALL');
+  const [redemptionFilter, setRedemptionFilter] = useState<'ALL' | 'PENDING' | 'FULFILLED'>('ALL');
+  const [customerSearch, setCustomerSearch] = useState('');
 
   const [productName, setProductName] = useState('');
   const [sku, setSku] = useState('');
@@ -130,12 +136,27 @@ export const OwnerDashboard: React.FC = () => {
     document.body.removeChild(link);
   };
 
+  const filteredBatches = batches.filter((b) =>
+    batchFilter === 'ALL' ? true : b.status === batchFilter
+  );
+
+  const filteredRedemptions = redemptions.filter((r) => {
+    const matchesStatus = redemptionFilter === 'ALL' ? true : r.status === redemptionFilter;
+    const q = customerSearch.trim().toLowerCase();
+    const matchesSearch =
+      !q ||
+      r.user_name.toLowerCase().includes(q) ||
+      r.user_email.toLowerCase().includes(q) ||
+      r.reward_title.toLowerCase().includes(q);
+    return matchesStatus && matchesSearch;
+  });
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
       {/* KPI Overview Strip */}
       {analytics && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-aubergine text-white rounded-2xl p-5 shadow-sm">
+          <div className="bg-aubergine-aurora text-white rounded-2xl p-5 shadow-md">
             <div className="text-xs font-bold uppercase tracking-wider text-white/75">
               Boxes Issued / Claimed
             </div>
@@ -188,9 +209,9 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Mint Factory Batch + Active Batches Table with Progress Bars */}
+      {/* Mint Factory Batch + Active Batches Table with Filter Tabs */}
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-4 bg-white border-2 border-aubergine/15 rounded-2xl p-6">
+        <div className="lg:col-span-4 bg-white border-2 border-aubergine/15 rounded-2xl p-6 shadow-xs">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <PackagePlus className="w-5 h-5" />
             <h2 className="text-lg font-extrabold">Mint Production Batch</h2>
@@ -207,7 +228,7 @@ export const OwnerDashboard: React.FC = () => {
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
                 placeholder="Assam Orthodox Tea Chest 500g"
-                className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
               />
             </div>
 
@@ -220,7 +241,7 @@ export const OwnerDashboard: React.FC = () => {
                   value={sku}
                   onChange={(e) => setSku(e.target.value.toUpperCase())}
                   placeholder="ASM-500"
-                  className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm font-mono uppercase focus:border-aubergine focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-mono uppercase focus:border-aubergine focus:outline-none"
                 />
               </div>
               <div>
@@ -234,7 +255,7 @@ export const OwnerDashboard: React.FC = () => {
                   required
                   value={pointsValue}
                   onChange={(e) => setPointsValue(Number(e.target.value))}
-                  className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
                 />
               </div>
             </div>
@@ -250,14 +271,14 @@ export const OwnerDashboard: React.FC = () => {
                 required
                 value={quantity}
                 onChange={(e) => setQuantity(Number(e.target.value))}
-                className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={minting}
-              className="w-full py-3 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm transition cursor-pointer"
+              className="w-full py-3 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm transition cursor-pointer btn-gold-shimmer"
             >
               {minting ? 'Generating Cryptographic Serials...' : 'Generate Printable QR Batch'}
             </button>
@@ -265,11 +286,27 @@ export const OwnerDashboard: React.FC = () => {
         </div>
 
         {/* Production Batches List */}
-        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-6 overflow-x-auto">
-          <div className="flex items-center justify-between mb-4">
+        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-6 overflow-x-auto shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2 text-aubergine">
               <QrCode className="w-5 h-5" />
               <h2 className="text-lg font-extrabold">Production Batches &amp; Scan Velocity</h2>
+            </div>
+
+            <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
+              {(['ALL', 'ACTIVE', 'VOID'] as const).map((tab) => (
+                <button
+                  key={tab}
+                  onClick={() => setBatchFilter(tab)}
+                  className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                    batchFilter === tab
+                      ? 'bg-aubergine text-white shadow-2xs'
+                      : 'text-gray-600 hover:text-aubergine'
+                  }`}
+                >
+                  {tab}
+                </button>
+              ))}
             </div>
           </div>
 
@@ -284,16 +321,16 @@ export const OwnerDashboard: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
-              {batches.map((b) => {
+              {filteredBatches.map((b) => {
                 const pct = b.quantity > 0 ? Math.round((b.redeemed_count / b.quantity) * 100) : 0;
                 return (
-                  <tr key={b.id}>
-                    <td className="py-3">
+                  <tr key={b.id} className="hover:bg-gray-50/70 transition-colors">
+                    <td className="py-3.5">
                       <div className="font-bold text-gray-900">{b.product_name}</div>
                       <div className="text-xs font-mono text-gray-500">{b.batch_code}</div>
                     </td>
-                    <td className="py-3 font-semibold text-aubergine">{b.points_value} pts</td>
-                    <td className="py-3 w-40">
+                    <td className="py-3.5 font-semibold text-aubergine">{b.points_value} pts</td>
+                    <td className="py-3.5 w-40">
                       <div className="flex items-center justify-between text-xs mb-1">
                         <span className="font-bold">
                           {b.redeemed_count}/{b.quantity}
@@ -307,7 +344,7 @@ export const OwnerDashboard: React.FC = () => {
                         />
                       </div>
                     </td>
-                    <td className="py-3">
+                    <td className="py-3.5">
                       <span
                         className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${
                           b.status === 'ACTIVE'
@@ -318,7 +355,7 @@ export const OwnerDashboard: React.FC = () => {
                         {b.status}
                       </span>
                     </td>
-                    <td className="py-3 text-right">
+                    <td className="py-3.5 text-right">
                       {b.status === 'ACTIVE' && (
                         <button
                           onClick={() => handleVoidBatch(b.id)}
@@ -339,7 +376,7 @@ export const OwnerDashboard: React.FC = () => {
 
       {/* Reward Catalog Manager + Customer Redemption Fulfillment */}
       <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-4 bg-white border border-gray-200 rounded-2xl p-6">
+        <div className="lg:col-span-4 bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <Gift className="w-5 h-5" />
             <h2 className="text-lg font-extrabold">Add Catalog Reward (₹)</h2>
@@ -352,14 +389,14 @@ export const OwnerDashboard: React.FC = () => {
               value={rewardTitle}
               onChange={(e) => setRewardTitle(e.target.value)}
               placeholder="e.g. ₹750 Direct Factory Voucher"
-              className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
             />
             <textarea
               rows={2}
               value={rewardDesc}
               onChange={(e) => setRewardDesc(e.target.value)}
               placeholder="Reward eligibility & fulfillment details..."
-              className="w-full px-3.5 py-2 rounded-xl border border-gray-300 text-sm"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
             />
             <div className="grid grid-cols-2 gap-3">
               <div>
@@ -394,14 +431,46 @@ export const OwnerDashboard: React.FC = () => {
           </form>
         </div>
 
-        {/* Fulfillment Queue */}
-        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-6 overflow-x-auto">
-          <h2 className="text-lg font-extrabold text-aubergine mb-4">
-            Customer Reward Fulfillment Queue
-          </h2>
-          {redemptions.length === 0 ? (
+        {/* Fulfillment Queue with Search & Status Filter */}
+        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-6 overflow-x-auto shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <h2 className="text-lg font-extrabold text-aubergine">
+              Customer Reward Fulfillment Queue
+            </h2>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={customerSearch}
+                  onChange={(e) => setCustomerSearch(e.target.value)}
+                  placeholder="Search customer..."
+                  className="pl-8 pr-3 py-1.5 rounded-xl border border-gray-200 text-xs focus:border-aubergine focus:outline-none"
+                />
+              </div>
+
+              <div className="flex items-center gap-1 bg-gray-100 p-1 rounded-xl">
+                {(['ALL', 'PENDING', 'FULFILLED'] as const).map((tab) => (
+                  <button
+                    key={tab}
+                    onClick={() => setRedemptionFilter(tab)}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                      redemptionFilter === tab
+                        ? 'bg-aubergine text-white'
+                        : 'text-gray-600 hover:text-aubergine'
+                    }`}
+                  >
+                    {tab}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {filteredRedemptions.length === 0 ? (
             <p className="text-sm text-gray-500 py-8 text-center">
-              No customer reward redemptions awaiting dispatch.
+              No matching customer reward redemptions found.
             </p>
           ) : (
             <table className="w-full text-left text-sm">
@@ -414,8 +483,8 @@ export const OwnerDashboard: React.FC = () => {
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {redemptions.map((r) => (
-                  <tr key={r.id}>
+                {filteredRedemptions.map((r) => (
+                  <tr key={r.id} className="hover:bg-gray-50/70 transition-colors">
                     <td className="py-3">
                       <div className="font-bold text-gray-900">{r.user_name}</div>
                       <div className="text-xs text-gray-500">{r.user_email}</div>
@@ -444,14 +513,14 @@ export const OwnerDashboard: React.FC = () => {
                         <div className="inline-flex gap-2">
                           <button
                             onClick={() => handleRedemptionAction(r.id, 'FULFILLED')}
-                            className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer"
                             title="Approve & Mark Fulfilled"
                           >
                             <Check className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleRedemptionAction(r.id, 'REJECTED')}
-                            className="p-1.5 rounded-lg bg-red-100 text-red-800 hover:bg-red-200 cursor-pointer"
+                            className="p-1.5 rounded-lg bg-red-100 text-red-800 hover:bg-red-200 transition cursor-pointer"
                             title="Reject & Refund Points"
                           >
                             <X className="w-4 h-4" />
@@ -468,7 +537,7 @@ export const OwnerDashboard: React.FC = () => {
       </div>
 
       {/* Security Audit Log */}
-      <div className="bg-white border border-gray-200 rounded-2xl p-6">
+      <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
         <div className="flex items-center gap-2 text-aubergine mb-4">
           <Activity className="w-5 h-5" />
           <h2 className="text-lg font-extrabold">Security &amp; Anti-Fraud Telemetry Log</h2>
@@ -507,7 +576,7 @@ export const OwnerDashboard: React.FC = () => {
 
       {/* Printable QR Codes Modal */}
       {mintedModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-up">
           <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="bg-aubergine text-white px-6 py-4 flex items-center justify-between">
               <div>
@@ -559,7 +628,7 @@ export const OwnerDashboard: React.FC = () => {
               </button>
               <button
                 onClick={() => downloadCsv(mintedModal)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm cursor-pointer"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm cursor-pointer btn-gold-shimmer"
               >
                 <Download className="w-4 h-4" />
                 <span>Export CSV</span>

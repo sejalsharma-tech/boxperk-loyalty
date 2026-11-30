@@ -31,24 +31,30 @@
 
 @keyframes scanSweep {
   0%, 100% {
-    transform: translateY(0%);
-    opacity: 0.35;
+    top: 10%;
+    opacity: 0.4;
   }
   50% {
-    transform: translateY(100%);
+    top: 85%;
     opacity: 1;
   }
 }
 
-@keyframes pulseRing {
+@keyframes shimmerSweep {
   0% {
-    box-shadow: 0 0 0 0 rgba(236, 178, 46, 0.45);
-  }
-  70% {
-    box-shadow: 0 0 0 10px rgba(236, 178, 46, 0);
+    transform: translateX(-100%);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(236, 178, 46, 0);
+    transform: translateX(100%);
+  }
+}
+
+@keyframes auroraShift {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
   }
 }
 
@@ -57,20 +63,47 @@
     animation: fadeUp 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
   }
   .animate-float-slow {
-    animation: floatSlow 4s ease-in-out infinite;
+    animation: floatSlow 4.5s ease-in-out infinite;
   }
-  .animate-scan-sweep {
+  .animate-scan-line {
     animation: scanSweep 2.4s ease-in-out infinite;
   }
-  .animate-pulse-gold {
-    animation: pulseRing 2.5s infinite;
+  .bg-aubergine-aurora {
+    background: linear-gradient(135deg, #350D36 0%, #4A154B 52%, #611F69 100%);
+    background-size: 200% 200%;
+    animation: auroraShift 10s ease infinite;
+  }
+  .glass-dark {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+  }
+  .btn-gold-shimmer {
+    position: relative;
+    overflow: hidden;
+  }
+  .btn-gold-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      110deg,
+      transparent 25%,
+      rgba(255, 255, 255, 0.42) 50%,
+      transparent 75%
+    );
+    transform: translateX(-100%);
+  }
+  .btn-gold-shimmer:hover::after {
+    animation: shimmerSweep 0.85s ease forwards;
   }
   .card-elevate {
     transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
   }
   .card-elevate:hover {
     transform: translateY(-3px);
-    box-shadow: 0 14px 28px -10px rgba(74, 21, 75, 0.16);
+    box-shadow: 0 16px 32px -12px rgba(74, 21, 75, 0.18);
   }
 }
 
