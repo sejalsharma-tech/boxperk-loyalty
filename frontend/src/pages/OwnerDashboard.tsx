@@ -1,3 +1,4 @@
+import { playChime } from "../utils/sound";
 import React, { useEffect, useState } from 'react';
 import {
   Ban, BarChart3, Check, Download, PackagePlus, Printer, QrCode,
@@ -33,6 +34,7 @@ export const OwnerDashboard: React.FC = () => {
   const [redemptionFilter, setRedemptionFilter] = useState<'ALL' | 'PENDING' | 'FULFILLED'>('ALL');
   const [logFilter, setLogFilter] = useState<'ALL' | 'FRAUD_ONLY'>('ALL');
   const [customerSearch, setCustomerSearch] = useState('');
+  const [livePolling, setLivePolling] = useState(true);
 
   const [productName, setProductName] = useState('');
   const [sku, setSku] = useState('');
@@ -70,7 +72,10 @@ export const OwnerDashboard: React.FC = () => {
 
   useEffect(() => {
     loadAll();
-  }, []);
+    if (!livePolling) return;
+    const id = setInterval(() => { loadAll().catch(() => {}); }, 6000);
+    return () => clearInterval(id);
+  }, [livePolling]);
 
   const handleMintBatch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -82,6 +87,7 @@ export const OwnerDashboard: React.FC = () => {
         points_value: Number(pointsValue),
         quantity: Number(quantity),
       });
+      playChime('success');
       setMintedModal(res.data);
       pushToast('success', 'Packaging Batch Created', `${res.data.generated_codes.length} unique QR stickers generated for ${res.data.batch.product_name}.`);
       setProductName('');
@@ -115,6 +121,7 @@ export const OwnerDashboard: React.FC = () => {
 
   const handleRedemptionAction = async (id: number, status: 'FULFILLED' | 'REJECTED') => {
     await api.patch(`/owner/redemptions/${id}`, { status });
+    playChime(status === 'FULFILLED' ? 'success' : 'error');
     pushToast(
       status === 'FULFILLED' ? 'success' : 'error',
       status === 'FULFILLED' ? 'Order Approved' : 'Order Declined',
@@ -190,6 +197,10 @@ export const OwnerDashboard: React.FC = () => {
             <a href="#packaging-batches" className="px-3.5 py-2 rounded-xl bg-aubergine text-white hover:bg-aubergine-light transition">Packaging Batches</a>
             <a href="#dispatch-queue" className="px-3.5 py-2 rounded-xl bg-gray-100 text-aubergine hover:bg-brand-yellow/30 transition">Dispatch Queue ({analytics?.pending_redemptions ?? 0})</a>
             <a href="#customer-telemetry" className="px-3.5 py-2 rounded-xl bg-gray-100 text-aubergine hover:bg-brand-yellow/30 transition">Logins &amp; Fraud Alerts</a>
+            <button type="button" onClick={() => setLivePolling(!livePolling)} className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border transition cursor-pointer ${livePolling ? "bg-emerald-50 border-emerald-200 text-emerald-800" : "bg-gray-50 border-gray-200 text-gray-500"}`}>
+              <span className={`w-2 h-2 rounded-full ${livePolling ? "bg-emerald-500 animate-ping" : "bg-gray-400"}`} />
+              <span>{livePolling ? "Live Radar: ON" : "Live Radar: PAUSED"}</span>
+            </button>
           </nav>
         </div>
 

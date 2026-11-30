@@ -1,3 +1,4 @@
+import { playChime } from "../utils/sound";
 import { BottleCertificateModal } from "../components/BottleCertificateModal";
 import React, { useEffect, useState } from 'react';
 import {
@@ -27,6 +28,9 @@ export const CustomerDashboard: React.FC = () => {
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const [spinUnlocked, setSpinUnlocked] = useState(false);
+  const [spinning, setSpinning] = useState(false);
+  const [spinPrize, setSpinPrize] = useState<string | null>(null);
   const [initialLoading, setInitialLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [rewardFilter, setRewardFilter] = useState<'ALL' | 'AFFORDABLE'>('ALL');
@@ -98,7 +102,9 @@ export const CustomerDashboard: React.FC = () => {
       const msg = `${res.data.message} Confirmed authentic: ${res.data.product_name}.`;
       setClaimBanner({ type: 'success', text: msg });
       pushToast('success', 'Points Added to Your Wallet!', msg);
+      playChime('success');
       setCelebrate(true);
+      setSpinUnlocked(true);
       setTimeout(() => setCelebrate(false), 2000);
       setCodeInput('');
       window.history.replaceState({}, '', window.location.pathname);
@@ -106,10 +112,31 @@ export const CustomerDashboard: React.FC = () => {
     } catch (err: any) {
       const errMsg = err.response?.data?.detail || 'That pack code could not be verified. Please double-check the characters inside your box.';
       setClaimBanner({ type: 'error', text: errMsg });
+      playChime('error');
       pushToast('error', 'Code Could Not Be Claimed', errMsg);
     } finally {
       setClaiming(false);
     }
+  };
+
+  
+  const handleSpinBonus = () => {
+    if (spinning) return;
+    setSpinning(true);
+    playChime('spin');
+    const prizes = [
+      'Free Priority Courier Upgrade on Next Bottle!',
+      '2X Eco-Impact Multiplier Unlocked!',
+      'VIP Early Access: Limited Edition Copper Carafe!',
+      '₹100 Extra Festive Bonus Code: KHULJA100',
+    ];
+    setTimeout(() => {
+      const won = prizes[Math.floor(Math.random() * prizes.length)];
+      setSpinPrize(won);
+      setSpinning(false);
+      playChime('success');
+      pushToast('success', 'Bonus Perk Unlocked!', won);
+    }, 1100);
   };
 
   const handleClaim = async (e: React.FormEvent) => {
@@ -141,6 +168,7 @@ export const CustomerDashboard: React.FC = () => {
       await api.post(`/customer/rewards/${reward.id}/redeem`);
       const msg = `We received your request for "${reward.title}" (${reward.points_cost} pts). Your voucher/dispatch will be approved shortly.`;
       setClaimBanner({ type: 'success', text: msg });
+      playChime('success');
       pushToast('success', 'Reward Claimed!', msg);
       await Promise.all([refreshUser(), loadData()]);
     } catch (err: any) {
@@ -319,6 +347,35 @@ export const CustomerDashboard: React.FC = () => {
                   <span>{claiming ? 'Verifying Pack...' : 'Claim Points'}</span>
                 </button>
               </form>
+
+              
+              {spinUnlocked && (
+                <div className="mt-4 p-4 rounded-2xl bg-gradient-to-r from-aubergine to-aubergine-light text-white flex flex-col sm:flex-row items-center justify-between gap-3 shadow-md animate-fade-up">
+                  <div className="flex items-center gap-3">
+                    <div className={`w-10 h-10 rounded-full bg-brand-yellow text-aubergine font-extrabold flex items-center justify-center text-lg shadow-xs ${spinning ? 'animate-spin' : ''}`}>
+                      ✦
+                    </div>
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-brand-yellow">
+                        Box Verified — Bonus Unboxing Perk!
+                      </div>
+                      <div className="text-xs text-white/90 mt-0.5">
+                        {spinPrize ? spinPrize : 'Spin the Khulja Golden Seal to unlock an instant bonus perk!'}
+                      </div>
+                    </div>
+                  </div>
+                  {!spinPrize && (
+                    <button
+                      type="button"
+                      onClick={handleSpinBonus}
+                      disabled={spinning}
+                      className="px-4 py-2 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-xs shrink-0 transition cursor-pointer btn-gold-shimmer"
+                    >
+                      {spinning ? 'Spinning...' : 'Spin Bonus Seal'}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {claimBanner && (
                 <div className={`mt-4 p-4 rounded-2xl flex items-start gap-3 text-sm font-medium animate-fade-up ${claimBanner.type === 'success' ? 'bg-emerald-50 border border-emerald-200 text-emerald-900' : 'bg-red-50 border border-red-200 text-red-800'}`}>
