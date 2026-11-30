@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   PackageCheck,
   ShieldCheck,
@@ -12,6 +12,8 @@ import {
   EyeOff,
   Sparkles,
   X,
+  Star,
+  Award,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { BrandLogo } from '../components/BrandLogo';
@@ -27,6 +29,13 @@ export const AuthPage: React.FC = () => {
   const [legalModal, setLegalModal] = useState<'TERMS' | 'PRIVACY' | null>(null);
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+
+  // Clean any leftover dashboard hash (#customer-telemetry, #dispatch-queue, etc.) on landing
+  useEffect(() => {
+    if (window.location.hash) {
+      window.history.replaceState({}, '', window.location.pathname + window.location.search);
+    }
+  }, []);
 
   const scannedCode = new URLSearchParams(window.location.search).get('code');
 
@@ -56,18 +65,61 @@ export const AuthPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-[calc(100vh-4rem)] bg-white flex flex-col lg:flex-row">
-      {/* Left Brand Showcase Panel */}
+    <div className="min-h-[calc(100vh-4rem)] bg-white flex flex-col lg:flex-row relative overflow-hidden">
+      {/* Left Brand Showcase Panel with Floating Animated Bottles in Background */}
       <div className="lg:w-1/2 bg-aubergine-aurora text-white p-8 sm:p-14 flex flex-col justify-between relative overflow-hidden">
+        {/* Ambient Radial Glow */}
         <div
           className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full opacity-20"
           style={{ background: 'radial-gradient(circle, #ECB22E 0%, transparent 70%)' }}
         />
 
+        {/* Animated Floating Bottle & Flask Artwork in Background */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 select-none" aria-hidden="true">
+          {/* Floating Copper Bottle Silhouette (Top Right) */}
+          <svg
+            width="150"
+            height="150"
+            viewBox="0 0 96 96"
+            fill="none"
+            className="absolute top-12 right-6 opacity-[0.14] animate-product-float"
+          >
+            <rect x="39" y="12" width="18" height="9" rx="3" fill="#ECB22E" />
+            <path d="M41 21H55L58 30H38L41 21Z" fill="#E08544" />
+            <rect x="35" y="30" width="26" height="52" rx="7" fill="#E08544" stroke="#ECB22E" strokeWidth="1.5" />
+          </svg>
+
+          {/* Floating Vacuum Flask Silhouette (Center Right) */}
+          <svg
+            width="135"
+            height="135"
+            viewBox="0 0 96 96"
+            fill="none"
+            className="absolute top-1/2 right-12 opacity-[0.12] animate-float-slow"
+          >
+            <rect x="37" y="13" width="22" height="10" rx="3.5" fill="#ECB22E" />
+            <rect x="34" y="25" width="28" height="56" rx="6" fill="#FFFFFF" fillOpacity="0.2" stroke="#ECB22E" strokeWidth="1.8" />
+            <rect x="34" y="34" width="28" height="3" fill="#ECB22E" />
+          </svg>
+
+          {/* Floating Glass Sipper Silhouette (Bottom Left) */}
+          <svg
+            width="125"
+            height="125"
+            viewBox="0 0 96 96"
+            fill="none"
+            className="absolute bottom-14 left-6 opacity-[0.11] animate-product-float"
+          >
+            <rect x="38" y="13" width="20" height="9" rx="3" fill="#ECB22E" />
+            <rect x="36" y="22" width="24" height="60" rx="6" fill="#FFFFFF" fillOpacity="0.16" stroke="#FFFFFF" strokeWidth="1.5" />
+            <rect x="36" y="42" width="24" height="24" fill="#ECB22E" fillOpacity="0.45" />
+          </svg>
+        </div>
+
         <div className="relative z-10 animate-fade-up">
           <div className="inline-flex items-center gap-2 glass-dark px-3.5 py-1.5 rounded-full text-xs font-semibold text-brand-yellow tracking-wide mb-6">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>100% ORIGINAL PACK VERIFICATION</span>
+            <span>100% ORIGINAL BOTTLE &amp; FLASK VERIFICATION</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
@@ -75,19 +127,19 @@ export const AuthPage: React.FC = () => {
             <span className="text-brand-yellow">Earn Real Rewards.</span>
           </h1>
           <p className="mt-4 text-white/85 text-base sm:text-lg max-w-xl leading-relaxed">
-            Every sealed product box carries a unique 12-character code inside the lid. Scan the QR
-            code to confirm your pack is 100% genuine and collect points redeemable for cashback
-            vouchers and gifts in ₹.
+            Every sealed Khulja bottle box carries a unique 12-character code inside the lid. Scan
+            the QR code to verify your bottle is 100% genuine and redeem points for pure copper
+            bottles, insulated flasks, and ₹ cashback vouchers.
           </p>
 
           {/* Floating Inner Lid Seal Preview */}
-          <div className="mt-8 glass-dark rounded-2xl p-5 max-w-md animate-float-slow shadow-xl">
+          <div className="mt-7 glass-dark rounded-2xl p-5 max-w-md animate-float-slow shadow-xl">
             <div className="flex items-center justify-between border-b border-white/15 pb-3">
               <div className="flex items-center gap-2.5">
                 <BrandLogo size={32} variant="light" />
                 <div>
                   <div className="text-xs font-extrabold tracking-wider uppercase text-brand-yellow">
-                    Inside Box Seal Sticker
+                    Inside Bottle Box Seal
                   </div>
                   <div className="text-[11px] text-white/75">Valid for one-time customer claim</div>
                 </div>
@@ -114,19 +166,43 @@ export const AuthPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Live Program Highlights */}
-          <div className="mt-8 grid grid-cols-3 gap-3 max-w-md text-center">
-            <div className="glass-dark rounded-2xl p-3">
-              <div className="text-lg font-extrabold text-brand-yellow">100%</div>
-              <div className="text-[11px] text-white/75 mt-0.5">Tamper-Proof</div>
+          {/* Featured Bottle Collection Preview Strip */}
+          <div className="mt-6 max-w-md">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-white/70 mb-2.5 flex items-center gap-1.5">
+              <Award className="w-3.5 h-3.5 text-brand-yellow" />
+              <span>Popular Rewards You Can Unlock</span>
             </div>
-            <div className="glass-dark rounded-2xl p-3">
-              <div className="text-lg font-extrabold text-brand-yellow">1 pt = ₹2</div>
-              <div className="text-[11px] text-white/75 mt-0.5">Direct Value</div>
-            </div>
-            <div className="glass-dark rounded-2xl p-3">
-              <div className="text-lg font-extrabold text-brand-yellow">Instant</div>
-              <div className="text-[11px] text-white/75 mt-0.5">Wallet Credit</div>
+            <div className="grid grid-cols-3 gap-2.5">
+              {/* Mini Card 1: Copper Bottle */}
+              <div className="glass-dark rounded-xl p-2.5 text-center border border-white/10">
+                <svg width="36" height="36" viewBox="0 0 96 96" fill="none" className="mx-auto">
+                  <rect x="39" y="12" width="18" height="9" rx="3" fill="#ECB22E" />
+                  <rect x="35" y="24" width="26" height="58" rx="7" fill="#E08544" />
+                </svg>
+                <div className="text-[11px] font-extrabold text-white mt-1 truncate">Copper 1L</div>
+                <div className="text-[10px] text-brand-yellow font-bold">450 pts</div>
+              </div>
+
+              {/* Mini Card 2: Vacuum Flask */}
+              <div className="glass-dark rounded-xl p-2.5 text-center border border-white/10">
+                <svg width="36" height="36" viewBox="0 0 96 96" fill="none" className="mx-auto">
+                  <rect x="37" y="13" width="22" height="10" rx="3.5" fill="#ECB22E" />
+                  <rect x="34" y="25" width="28" height="56" rx="6" fill="#FFFFFF" fillOpacity="0.25" stroke="#ECB22E" strokeWidth="2" />
+                </svg>
+                <div className="text-[11px] font-extrabold text-white mt-1 truncate">Vacuum Flask</div>
+                <div className="text-[10px] text-brand-yellow font-bold">600 pts</div>
+              </div>
+
+              {/* Mini Card 3: Glass Sipper */}
+              <div className="glass-dark rounded-xl p-2.5 text-center border border-white/10">
+                <svg width="36" height="36" viewBox="0 0 96 96" fill="none" className="mx-auto">
+                  <rect x="38" y="13" width="20" height="9" rx="3" fill="#D4A359" />
+                  <rect x="36" y="23" width="24" height="58" rx="6" fill="#E0F2FE" fillOpacity="0.8" />
+                  <rect x="36" y="42" width="24" height="22" fill="#ECB22E" />
+                </svg>
+                <div className="text-[11px] font-extrabold text-white mt-1 truncate">Glass Sipper</div>
+                <div className="text-[10px] text-brand-yellow font-bold">750 pts</div>
+              </div>
             </div>
           </div>
 
@@ -157,9 +233,23 @@ export const AuthPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Right Sign-In / Registration Panel */}
-      <div className="lg:w-1/2 p-8 sm:p-14 flex items-center justify-center bg-white">
-        <div className="w-full max-w-md animate-fade-up">
+      {/* Right Sign-In / Registration Panel with Subtle Floating Background Motifs */}
+      <div className="lg:w-1/2 p-8 sm:p-14 flex items-center justify-center bg-white relative overflow-hidden">
+        {/* Soft Floating Bottle Watermark on White Panel */}
+        <div className="pointer-events-none absolute inset-0 overflow-hidden z-0 opacity-[0.045]" aria-hidden="true">
+          <svg
+            width="160"
+            height="160"
+            viewBox="0 0 96 96"
+            fill="none"
+            className="absolute -bottom-6 right-6 animate-product-float"
+          >
+            <rect x="37" y="13" width="22" height="10" rx="3.5" fill="#ECB22E" />
+            <rect x="34" y="25" width="28" height="56" rx="6" fill="#4A154B" />
+          </svg>
+        </div>
+
+        <div className="relative z-10 w-full max-w-md animate-fade-up">
           {scannedCode && (
             <div className="mb-6 p-3.5 rounded-xl bg-brand-yellow/20 border border-brand-yellow text-aubergine text-sm font-medium flex items-center gap-2">
               <Sparkles className="w-4 h-4 text-aubergine shrink-0" />
@@ -215,8 +305,8 @@ export const AuthPage: React.FC = () => {
             {portalMode === 'OWNER'
               ? 'Sign in with your factory operations ID to generate pack codes and approve reward orders.'
               : isRegister
-              ? 'Join free to verify your product boxes and redeem points for vouchers and gifts.'
-              : 'Log in to register a newly opened box or redeem your reward points.'}
+              ? 'Join free to verify your bottle boxes and redeem points for copperware, flasks, and vouchers.'
+              : 'Log in to register a newly opened bottle box or redeem your reward points.'}
           </p>
 
           {error && (
@@ -321,8 +411,20 @@ export const AuthPage: React.FC = () => {
             </div>
           )}
 
-          {/* Authentic Legal & Trust Footer Note */}
-          <p className="mt-6 pt-4 border-t border-gray-100 text-[11px] text-center text-gray-400 leading-relaxed">
+          {/* Verified Buyer Social Proof Strip */}
+          <div className="mt-6 p-3.5 rounded-2xl bg-gray-50 border border-gray-100 flex items-center justify-between text-xs">
+            <div className="flex items-center gap-1 text-amber-500">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
+              <span className="font-extrabold text-aubergine ml-1">4.9/5</span>
+            </div>
+            <span className="text-gray-500 font-medium">Trusted across 18,000+ bottle unboxings</span>
+          </div>
+
+          <p className="mt-5 pt-4 border-t border-gray-100 text-[11px] text-center text-gray-400 leading-relaxed">
             By continuing, you agree to Khulja Reward&apos;s{' '}
             <button
               type="button"
@@ -363,10 +465,10 @@ export const AuthPage: React.FC = () => {
               {legalModal === 'TERMS' ? (
                 <>
                   <p>
-                    1. Each 12-character pack code printed inside a sealed product box is valid for a single redemption by a verified customer account.
+                    1. Each 12-character pack code printed inside a sealed bottle box is valid for a single redemption by a verified customer account.
                   </p>
                   <p>
-                    2. Loyalty points carry an equivalent value of ₹2.00 per point toward listed ₹ INR cashback vouchers and physical gift hampers.
+                    2. Loyalty points carry an equivalent value of ₹2.00 per point toward listed ₹ INR cashback vouchers, copper bottles, and vacuum flasks.
                   </p>
                   <p>
                     3. Suspected automated brute-force guessing or tampered codes are automatically blocked to protect genuine buyers.
@@ -375,7 +477,7 @@ export const AuthPage: React.FC = () => {
               ) : (
                 <>
                   <p>
-                    Your name, email address, and box redemption history are used solely to maintain your Khulja Pass balance and deliver approved rewards.
+                    Your name, email address, and bottle redemption history are used solely to maintain your Khulja Pass balance and deliver approved rewards.
                   </p>
                   <p>
                     All pack serial numbers are stored using one-way SHA-256 cryptographic hashing and are never shared with third-party advertisers.
