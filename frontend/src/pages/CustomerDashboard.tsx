@@ -164,7 +164,7 @@ export const CustomerDashboard: React.FC = () => {
         [new Date(c.redeemed_at || c.claimed_at || Date.now()).toLocaleDateString('en-IN'), 'PACK_VERIFIED', `"${c.product_name} (***${c.code_hint})"`, `+${c.points_earned}`].join(',')
       ),
       ...redemptions.map((r) =>
-        [new Date(r.redeemed_at).toLocaleDateString('en-IN'), 'REWARD_CLAIMED', `"${r.reward_title} (${r.status})"`, `-${r.points_spent}`].join(',')
+        [new Date((r as any).created_at || Date.now()).toLocaleDateString('en-IN'), 'REWARD_CLAIMED', `"${r.reward_title} (${r.status})"`, `-${r.points_spent}`].join(',')
       ),
     ];
     const blob = new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' });
