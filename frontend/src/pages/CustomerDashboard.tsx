@@ -203,7 +203,7 @@ export const CustomerDashboard: React.FC = () => {
               <span>1 Point = ₹2.00 Reward Value</span>
             </div>
             <span className="font-mono text-[11px] text-white/65">
-              Member ID: BXP-{String(user?.id ?? 1).padStart(4, '0')}
+              Member ID: KLJ-{String(user?.id ?? 1).padStart(4, '0')}
             </span>
           </div>
         </div>
@@ -398,7 +398,7 @@ export const CustomerDashboard: React.FC = () => {
           ) : (
             <div className="divide-y divide-gray-100">
               {redemptions.map((r) => {
-                const voucherCode = `BXP-${String(r.id).padStart(4, '0')}`;
+                const voucherCode = `KLJ-${String(r.id).padStart(4, '0')}`;
                 return (
                   <div key={r.id} className="py-3.5 flex items-center justify-between gap-3">
                     <div>

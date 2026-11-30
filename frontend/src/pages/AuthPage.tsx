@@ -175,7 +175,7 @@ export const AuthPage: React.FC = () => {
             {portalMode === 'OWNER'
               ? 'Factory Operations Login'
               : isRegister
-              ? 'Create your BoxPerk account'
+              ? 'Create your Khulja Reward account'
               : 'Welcome back'}
           </h2>
           <p className="text-sm text-gray-600 mt-1">
@@ -218,7 +218,7 @@ export const AuthPage: React.FC = () => {
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={portalMode === 'OWNER' ? 'operations@boxperk.in' : 'you@gmail.com'}
+                placeholder={portalMode === 'OWNER' ? 'operations@khuljareward.in' : 'you@gmail.com'}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:border-aubergine focus:ring-2 focus:ring-aubergine/15 transition"
               />
             </div>

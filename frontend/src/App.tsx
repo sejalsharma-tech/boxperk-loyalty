@@ -13,7 +13,7 @@ const AppShell: React.FC = () => {
       <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-3">
         <div className="w-9 h-9 border-4 border-aubergine border-t-brand-yellow rounded-full animate-spin" />
         <p className="text-xs font-semibold text-aubergine tracking-wide">
-          Loading your BoxPerk account...
+          Loading your Khulja Reward account...
         </p>
       </div>
     );
@@ -37,12 +37,12 @@ const AppShell: React.FC = () => {
       <footer className="border-t border-gray-100 bg-gray-50/70 mt-14">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
           <div>
-            &copy; {new Date().getFullYear()} BoxPerk Consumer Rewards India. All packs protected with tamper-evident serial verification.
+            &copy; {new Date().getFullYear()} Khulja Reward Consumer Rewards India. All packs protected with tamper-evident serial verification.
           </div>
           <div className="flex items-center gap-4 font-medium text-gray-600">
             <span>100% Authentic Pack Guarantee</span>
             <span>&bull;</span>
-            <span>Support: care@boxperk.in</span>
+            <span>Support: care@khuljareward.in</span>
           </div>
         </div>
       </footer>

@@ -13,7 +13,7 @@ export const Navbar: React.FC = () => {
           <BrandLogo size={38} variant="light" />
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-xl font-extrabold tracking-tight">BoxPerk</span>
+              <span className="text-xl font-extrabold tracking-tight">Khulja Reward</span>
               <span className="text-[10px] uppercase tracking-widest bg-aubergine-light border border-brand-yellow/30 text-brand-yellow px-2 py-0.5 rounded-full font-bold">
                 India
               </span>

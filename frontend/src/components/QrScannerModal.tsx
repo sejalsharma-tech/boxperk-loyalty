@@ -75,7 +75,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({ onScanSuccess, o
 
         <div className="p-6">
           <p className="text-xs text-gray-600 mb-4 text-center">
-            Point your camera at the QR label printed inside your BoxPerk package seal.
+            Point your camera at the QR label printed inside your Khulja Reward package seal.
           </p>
 
           {cameraError ? (

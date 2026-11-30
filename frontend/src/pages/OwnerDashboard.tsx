@@ -129,7 +129,7 @@ export const OwnerDashboard: React.FC = () => {
       status === 'FULFILLED' ? 'success' : 'error',
       status === 'FULFILLED' ? 'Order Approved' : 'Order Declined',
       status === 'FULFILLED'
-        ? `Voucher BXP-${String(id).padStart(4, '0')} has been activated for the customer.`
+        ? `Voucher KLJ-${String(id).padStart(4, '0')} has been activated for the customer.`
         : 'Points have been returned to the customer wallet.'
     );
     await loadAll();
