@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Ticket,
   X,
+  HelpCircle,
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -33,6 +34,7 @@ export const CustomerDashboard: React.FC = () => {
   const [codeInput, setCodeInput] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [rewardFilter, setRewardFilter] = useState<'ALL' | 'AFFORDABLE'>('ALL');
   const [activeVoucher, setActiveVoucher] = useState<Redemption | null>(null);
@@ -58,14 +60,18 @@ export const CustomerDashboard: React.FC = () => {
   };
 
   const loadData = async () => {
-    const [rwRes, clRes, rdRes] = await Promise.all([
-      api.get<Reward[]>('/customer/rewards'),
-      api.get<ClaimHistoryItem[]>('/customer/claims'),
-      api.get<Redemption[]>('/customer/redemptions'),
-    ]);
-    setRewards(rwRes.data);
-    setClaims(clRes.data);
-    setRedemptions(rdRes.data);
+    try {
+      const [rwRes, clRes, rdRes] = await Promise.all([
+        api.get<Reward[]>('/customer/rewards'),
+        api.get<ClaimHistoryItem[]>('/customer/claims'),
+        api.get<Redemption[]>('/customer/redemptions'),
+      ]);
+      setRewards(rwRes.data);
+      setClaims(clRes.data);
+      setRedemptions(rdRes.data);
+    } finally {
+      setInitialLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -77,7 +83,6 @@ export const CustomerDashboard: React.FC = () => {
     loadData();
   }, []);
 
-  // Smooth count-up animation for points wallet
   useEffect(() => {
     const target = user?.points_balance ?? 0;
     let frame = 0;
@@ -98,18 +103,18 @@ export const CustomerDashboard: React.FC = () => {
     lifetimeEarned >= 2500
       ? {
           name: 'Platinum VIP',
-          subtitle: 'Top tier unlocked — priority dispatch on all rewards',
+          subtitle: 'Highest status unlocked — priority shipping on every reward',
           progress: 100,
         }
       : lifetimeEarned >= 1000
       ? {
           name: 'Gold Member',
-          subtitle: `${(2500 - lifetimeEarned).toLocaleString('en-IN')} more pts to unlock Platinum VIP`,
+          subtitle: `Earn ${(2500 - lifetimeEarned).toLocaleString('en-IN')} more pts to unlock Platinum VIP`,
           progress: Math.min(100, Math.round(((lifetimeEarned - 1000) / 1500) * 100)),
         }
       : {
           name: 'Silver Member',
-          subtitle: `${(1000 - lifetimeEarned).toLocaleString('en-IN')} more pts to reach Gold Member`,
+          subtitle: `Earn ${(1000 - lifetimeEarned).toLocaleString('en-IN')} more pts to upgrade to Gold`,
           progress: Math.min(100, Math.round((lifetimeEarned / 1000) * 100)),
         };
 
@@ -119,17 +124,18 @@ export const CustomerDashboard: React.FC = () => {
     setClaimBanner(null);
     try {
       const res = await api.post<ClaimResponse>('/customer/claim', { code: serialToClaim });
-      const msg = `${res.data.message} Verified product: ${res.data.product_name}.`;
+      const msg = `${res.data.message} Confirmed authentic: ${res.data.product_name}.`;
       setClaimBanner({ type: 'success', text: msg });
-      pushToast('success', 'Original Pack Verified!', msg);
+      pushToast('success', 'Points Added to Your Wallet!', msg);
       setCodeInput('');
       window.history.replaceState({}, '', window.location.pathname);
       await Promise.all([refreshUser(), loadData()]);
     } catch (err: any) {
       const errMsg =
-        err.response?.data?.detail || 'We could not verify that box code. Please check and try again.';
+        err.response?.data?.detail ||
+        'That pack code could not be verified. Please double-check the characters inside your box.';
       setClaimBanner({ type: 'error', text: errMsg });
-      pushToast('error', 'Code Not Accepted', errMsg);
+      pushToast('error', 'Code Could Not Be Claimed', errMsg);
     } finally {
       setClaiming(false);
     }
@@ -147,7 +153,7 @@ export const CustomerDashboard: React.FC = () => {
         setCodeInput(formatSerialCode(text));
       }
     } catch {
-      pushToast('error', 'Clipboard Blocked', 'Press Cmd+V inside the box code field to paste.');
+      pushToast('error', 'Paste Ready', 'Click inside the code field and press Cmd+V to paste.');
     }
   };
 
@@ -159,21 +165,21 @@ export const CustomerDashboard: React.FC = () => {
   };
 
   const handleRedeem = async (reward: Reward) => {
-    if (!window.confirm(`Redeem "${reward.title}" for ${reward.points_cost} points?`)) {
+    if (!window.confirm(`Use ${reward.points_cost} points to claim "${reward.title}"?`)) {
       return;
     }
     setRedeemingId(reward.id);
     setClaimBanner(null);
     try {
       await api.post(`/customer/rewards/${reward.id}/redeem`);
-      const msg = `You redeemed "${reward.title}" for ${reward.points_cost} pts. Our team is preparing your voucher/dispatch.`;
+      const msg = `We received your request for "${reward.title}" (${reward.points_cost} pts). Your voucher/dispatch will be approved shortly.`;
       setClaimBanner({ type: 'success', text: msg });
-      pushToast('success', 'Reward Order Placed', msg);
+      pushToast('success', 'Reward Claimed!', msg);
       await Promise.all([refreshUser(), loadData()]);
     } catch (err: any) {
-      const errMsg = err.response?.data?.detail || 'Unable to redeem reward right now.';
+      const errMsg = err.response?.data?.detail || 'Could not complete your reward claim right now.';
       setClaimBanner({ type: 'error', text: errMsg });
-      pushToast('error', 'Redemption Unsuccessful', errMsg);
+      pushToast('error', 'Unable to Redeem', errMsg);
     } finally {
       setRedeemingId(null);
     }
@@ -182,7 +188,7 @@ export const CustomerDashboard: React.FC = () => {
   const copyVoucher = (id: number, code: string) => {
     navigator.clipboard.writeText(code);
     setCopiedId(id);
-    pushToast('success', 'Voucher Code Copied', `${code} is ready to paste at checkout.`);
+    pushToast('success', 'Voucher Copied', `${code} copied — apply it on your next order.`);
     setTimeout(() => setCopiedId(null), 2000);
   };
 
@@ -192,8 +198,41 @@ export const CustomerDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
-      {/* Top Wallet Card + Register Box Panel */}
-      <div className="grid lg:grid-cols-12 gap-6">
+      {/* Greeting & Quick Section Jump Links */}
+      <div className="flex flex-wrap items-center justify-between gap-4 border-b border-gray-100 pb-4">
+        <div>
+          <h1 className="text-2xl font-extrabold text-aubergine tracking-tight">
+            Namaste, {user?.full_name?.split(' ')[0] || 'Member'}
+          </h1>
+          <p className="text-xs text-gray-500 mt-0.5">
+            Register newly opened boxes to verify authenticity and unlock ₹ cashback &amp; gifts.
+          </p>
+        </div>
+
+        <nav className="flex items-center gap-2 text-xs font-bold">
+          <a
+            href="#register-pack"
+            className="px-3.5 py-2 rounded-xl bg-aubergine text-white hover:bg-aubergine-light transition"
+          >
+            Scan / Enter Code
+          </a>
+          <a
+            href="#rewards-store"
+            className="px-3.5 py-2 rounded-xl bg-gray-100 text-aubergine hover:bg-brand-yellow/30 transition"
+          >
+            Rewards Store ({rewards.length})
+          </a>
+          <a
+            href="#my-activity"
+            className="px-3.5 py-2 rounded-xl bg-gray-100 text-aubergine hover:bg-brand-yellow/30 transition"
+          >
+            My Vouchers ({redemptions.length})
+          </a>
+        </nav>
+      </div>
+
+      {/* Top Membership Pass + Register Box Panel */}
+      <div id="register-pack" className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 bg-aubergine-aurora text-white rounded-3xl p-7 shadow-xl flex flex-col justify-between relative overflow-hidden border border-white/15">
           <div
             className="pointer-events-none absolute -bottom-16 -right-16 w-64 h-64 rounded-full opacity-20"
@@ -221,7 +260,7 @@ export const CustomerDashboard: React.FC = () => {
               <span className="text-lg font-semibold text-white/80">pts available</span>
             </div>
             <p className="mt-1.5 text-xs text-white/80">
-              Member: <strong className="text-white">{user?.full_name}</strong> &bull; Boxes Registered:{' '}
+              Account: <strong className="text-white">{user?.full_name}</strong> &bull; Verified Packs:{' '}
               <strong className="text-white">{claims.length}</strong>
             </p>
 
@@ -246,7 +285,7 @@ export const CustomerDashboard: React.FC = () => {
               <span>1 Point = ₹2.00 Reward Value</span>
             </div>
             <span className="font-mono text-[11px] text-white/65">
-              Member ID: KLJ-{String(user?.id ?? 1).padStart(4, '0')}
+              Card ID: KLJ-{String(user?.id ?? 1).padStart(4, '0')}
             </span>
           </div>
         </div>
@@ -261,9 +300,11 @@ export const CustomerDashboard: React.FC = () => {
                   <div className="absolute left-1 right-1 h-0.5 bg-brand-yellow animate-scan-line" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-extrabold leading-tight">Register a Box Code</h2>
+                  <h2 className="text-xl font-extrabold leading-tight">
+                    Got a New Box? Claim Your Points
+                  </h2>
                   <p className="text-xs text-gray-500">
-                    Find the 12-character code printed on the inside flap of your product box
+                    Peel the sticker inside the top lid and scan the QR or type the 12-character code
                   </p>
                 </div>
               </div>
@@ -304,7 +345,7 @@ export const CustomerDashboard: React.FC = () => {
                 className="px-6 py-3.5 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 btn-gold-shimmer shadow-xs"
               >
                 <Sparkles className="w-4 h-4" />
-                <span>{claiming ? 'Checking Code...' : 'Claim Points'}</span>
+                <span>{claiming ? 'Verifying Pack...' : 'Claim Points'}</span>
               </button>
             </form>
 
@@ -328,27 +369,27 @@ export const CustomerDashboard: React.FC = () => {
 
           <div className="mt-6 pt-4 border-t border-gray-100 grid grid-cols-3 gap-3 text-center">
             <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
-              <div className="text-xs font-extrabold text-aubergine">Step 1: Unbox</div>
-              <div className="text-[11px] text-gray-500 mt-0.5">Peel inner lid label</div>
+              <div className="text-xs font-extrabold text-aubergine">1. Open Box</div>
+              <div className="text-[11px] text-gray-500 mt-0.5">Find sticker under lid</div>
             </div>
             <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
-              <div className="text-xs font-extrabold text-aubergine">Step 2: Scan</div>
-              <div className="text-[11px] text-gray-500 mt-0.5">Confirm 100% genuine</div>
+              <div className="text-xs font-extrabold text-aubergine">2. Scan or Type</div>
+              <div className="text-[11px] text-gray-500 mt-0.5">Instant authenticity check</div>
             </div>
             <div className="p-2.5 rounded-xl bg-gray-50 border border-gray-100">
-              <div className="text-xs font-extrabold text-aubergine">Step 3: Redeem</div>
-              <div className="text-[11px] text-gray-500 mt-0.5">Get ₹ vouchers &amp; gifts</div>
+              <div className="text-xs font-extrabold text-aubergine">3. Enjoy ₹ Perks</div>
+              <div className="text-[11px] text-gray-500 mt-0.5">Cashback &amp; gift hampers</div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Rewards Storefront with Filter Toggle */}
-      <section>
+      {/* Rewards Storefront */}
+      <section id="rewards-store">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 text-aubergine" />
-            <h3 className="text-xl font-extrabold text-aubergine">Redeem Your Points</h3>
+            <h3 className="text-xl font-extrabold text-aubergine">Rewards Store (₹ INR)</h3>
           </div>
 
           <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
@@ -370,59 +411,81 @@ export const CustomerDashboard: React.FC = () => {
                   : 'text-gray-600 hover:text-aubergine'
               }`}
             >
-              Unlocked for Me
+              Ready to Claim
             </button>
           </div>
         </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {visibleRewards.map((reward) => {
-            const canAfford = (user?.points_balance ?? 0) >= reward.points_cost;
-            const outOfStock = reward.stock_quantity <= 0;
+        {initialLoading ? (
+          <div className="grid md:grid-cols-3 gap-6">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-56 rounded-2xl skeleton-pulse border border-gray-100" />
+            ))}
+          </div>
+        ) : visibleRewards.length === 0 ? (
+          <div className="bg-gray-50 border border-gray-200 rounded-2xl p-8 text-center">
+            <p className="text-sm font-semibold text-aubergine">
+              Register one more box to unlock your first reward!
+            </p>
+            <button
+              onClick={() => setRewardFilter('ALL')}
+              className="mt-2 text-xs font-bold text-aubergine underline cursor-pointer"
+            >
+              View all rewards
+            </button>
+          </div>
+        ) : (
+          <div className="grid md:grid-cols-3 gap-6">
+            {visibleRewards.map((reward) => {
+              const canAfford = (user?.points_balance ?? 0) >= reward.points_cost;
+              const outOfStock = reward.stock_quantity <= 0;
 
-            return (
-              <div
-                key={reward.id}
-                className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col justify-between card-elevate"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="px-3 py-1 rounded-full bg-aubergine text-brand-yellow text-xs font-extrabold">
-                      {reward.points_cost.toLocaleString('en-IN')} pts
-                    </span>
-                    <span className="text-xs font-semibold text-gray-500">
-                      {reward.stock_quantity} in stock
-                    </span>
-                  </div>
-                  <h4 className="mt-4 text-lg font-extrabold text-aubergine">{reward.title}</h4>
-                  <p className="mt-1.5 text-sm text-gray-600 leading-relaxed">{reward.description}</p>
-                </div>
-
-                <button
-                  onClick={() => handleRedeem(reward)}
-                  disabled={!canAfford || outOfStock || redeemingId === reward.id}
-                  className={`mt-6 w-full py-3 px-4 rounded-xl font-extrabold text-sm transition cursor-pointer ${
-                    canAfford && !outOfStock
-                      ? 'bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine btn-gold-shimmer shadow-2xs'
-                      : 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  }`}
+              return (
+                <div
+                  key={reward.id}
+                  className="bg-white border border-gray-200 rounded-2xl p-6 flex flex-col justify-between card-elevate"
                 >
-                  {outOfStock
-                    ? 'Currently Out of Stock'
-                    : canAfford
-                    ? redeemingId === reward.id
-                      ? 'Placing Order...'
-                      : 'Redeem Now'
-                    : `Need ${(reward.points_cost - (user?.points_balance ?? 0)).toLocaleString('en-IN')} more pts`}
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-3 py-1 rounded-full bg-aubergine text-brand-yellow text-xs font-extrabold">
+                        {reward.points_cost.toLocaleString('en-IN')} pts
+                      </span>
+                      <span className="text-xs font-semibold text-gray-500">
+                        {reward.stock_quantity} left in stock
+                      </span>
+                    </div>
+                    <h4 className="mt-4 text-lg font-extrabold text-aubergine">{reward.title}</h4>
+                    <p className="mt-1.5 text-sm text-gray-600 leading-relaxed">
+                      {reward.description}
+                    </p>
+                  </div>
+
+                  <button
+                    onClick={() => handleRedeem(reward)}
+                    disabled={!canAfford || outOfStock || redeemingId === reward.id}
+                    className={`mt-6 w-full py-3 px-4 rounded-xl font-extrabold text-sm transition cursor-pointer ${
+                      canAfford && !outOfStock
+                        ? 'bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine btn-gold-shimmer shadow-2xs'
+                        : 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    }`}
+                  >
+                    {outOfStock
+                      ? 'Out of Stock'
+                      : canAfford
+                      ? redeemingId === reward.id
+                        ? 'Confirming Claim...'
+                        : 'Claim Reward'
+                      : `Collect ${(reward.points_cost - (user?.points_balance ?? 0)).toLocaleString('en-IN')} more pts`}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </section>
 
       {/* Customer History & Vouchers */}
-      <div className="grid lg:grid-cols-2 gap-6">
+      <div id="my-activity" className="grid lg:grid-cols-2 gap-6">
         <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
@@ -434,7 +497,7 @@ export const CustomerDashboard: React.FC = () => {
 
           {claims.length === 0 ? (
             <p className="text-sm text-gray-500 py-8 text-center">
-              You haven&apos;t registered any boxes yet. Enter your first pack code above to start earning!
+              No boxes registered yet. Enter the 12-character code from inside your pack above!
             </p>
           ) : (
             <div className="divide-y divide-gray-100">
@@ -460,14 +523,14 @@ export const CustomerDashboard: React.FC = () => {
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2">
               <Ticket className="w-5 h-5 text-aubergine" />
-              <h3 className="text-lg font-extrabold text-aubergine">My Reward Orders &amp; Vouchers</h3>
+              <h3 className="text-lg font-extrabold text-aubergine">My Vouchers &amp; Gift Orders</h3>
             </div>
             <span className="text-xs font-bold text-gray-400">{redemptions.length} orders</span>
           </div>
 
           {redemptions.length === 0 ? (
             <p className="text-sm text-gray-500 py-8 text-center">
-              No rewards redeemed yet. Collect points from your boxes to claim ₹ vouchers and gifts.
+              You haven&apos;t claimed any rewards yet. Pick a ₹ cashback voucher or gift hamper above!
             </p>
           ) : (
             <div className="divide-y divide-gray-100">
@@ -497,7 +560,7 @@ export const CustomerDashboard: React.FC = () => {
                               onClick={() => setActiveVoucher(r)}
                               className="text-xs font-bold text-aubergine underline cursor-pointer"
                             >
-                              View Pass
+                              Open Pass
                             </button>
                           </>
                         )}
@@ -515,8 +578,8 @@ export const CustomerDashboard: React.FC = () => {
                       {r.status === 'FULFILLED'
                         ? 'Approved'
                         : r.status === 'REJECTED'
-                        ? 'Refunded'
-                        : 'Processing'}
+                        ? 'Points Refunded'
+                        : 'Preparing'}
                     </span>
                   </div>
                 );
@@ -524,6 +587,19 @@ export const CustomerDashboard: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
+
+      {/* Customer Help Strip */}
+      <div className="bg-gray-50 border border-gray-200/80 rounded-2xl p-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-gray-600">
+        <div className="flex items-center gap-2">
+          <HelpCircle className="w-4 h-4 text-aubergine shrink-0" />
+          <span>
+            <strong>Need help finding your code?</strong> Check the white authenticity sticker sealed inside the top carton flap.
+          </span>
+        </div>
+        <span className="font-semibold text-aubergine shrink-0">
+          Customer Care: care@khuljareward.in
+        </span>
       </div>
 
       {/* Digital Voucher Pass Modal */}

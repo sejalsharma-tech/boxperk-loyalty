@@ -131,3 +131,18 @@
     background: white !important;
   }
 }
+
+@keyframes skeletonWave {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-pulse {
+  background: linear-gradient(90deg, #f3f0f4 25%, #e8e0ea 50%, #f3f0f4 75%);
+  background-size: 200% 100%;
+  animation: skeletonWave 1.5s infinite linear;
+}
