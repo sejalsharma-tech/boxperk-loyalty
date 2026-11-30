@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import {
-  Award,
   Camera,
   Check,
   CheckCircle2,
+  ClipboardPaste,
   Copy,
   Crown,
   Gift,
@@ -13,6 +13,7 @@ import {
   Sparkles,
   ShieldCheck,
   Ticket,
+  X,
 } from 'lucide-react';
 import api from '../api/client';
 import { useAuth } from '../context/AuthContext';
@@ -21,13 +22,22 @@ import { QrScannerModal } from '../components/QrScannerModal';
 import { BrandLogo } from '../components/BrandLogo';
 import { ToastBanner, ToastItem } from '../components/ToastBanner';
 
+function formatSerialCode(raw: string): string {
+  const clean = raw.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+  const parts = clean.match(/.{1,4}/g);
+  return parts ? parts.join('-') : '';
+}
+
 export const CustomerDashboard: React.FC = () => {
   const { user, refreshUser } = useAuth();
   const [codeInput, setCodeInput] = useState('');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claiming, setClaiming] = useState(false);
   const [copiedId, setCopiedId] = useState<number | null>(null);
+  const [rewardFilter, setRewardFilter] = useState<'ALL' | 'AFFORDABLE'>('ALL');
+  const [activeVoucher, setActiveVoucher] = useState<Redemption | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const [displayPoints, setDisplayPoints] = useState(0);
 
   const [claimBanner, setClaimBanner] = useState<{
     type: 'success' | 'error';
@@ -62,10 +72,26 @@ export const CustomerDashboard: React.FC = () => {
     const params = new URLSearchParams(window.location.search);
     const qrCode = params.get('code');
     if (qrCode) {
-      setCodeInput(qrCode);
+      setCodeInput(formatSerialCode(qrCode));
     }
     loadData();
   }, []);
+
+  // Smooth count-up animation for points wallet
+  useEffect(() => {
+    const target = user?.points_balance ?? 0;
+    let frame = 0;
+    const totalFrames = 24;
+    const start = displayPoints;
+    const timer = setInterval(() => {
+      frame += 1;
+      const progress = Math.min(frame / totalFrames, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayPoints(Math.round(start + (target - start) * eased));
+      if (frame >= totalFrames) clearInterval(timer);
+    }, 18);
+    return () => clearInterval(timer);
+  }, [user?.points_balance]);
 
   const lifetimeEarned = claims.reduce((sum, item) => sum + item.points_earned, 0);
   const tierInfo =
@@ -100,7 +126,8 @@ export const CustomerDashboard: React.FC = () => {
       window.history.replaceState({}, '', window.location.pathname);
       await Promise.all([refreshUser(), loadData()]);
     } catch (err: any) {
-      const errMsg = err.response?.data?.detail || 'We could not verify that box code. Please check and try again.';
+      const errMsg =
+        err.response?.data?.detail || 'We could not verify that box code. Please check and try again.';
       setClaimBanner({ type: 'error', text: errMsg });
       pushToast('error', 'Code Not Accepted', errMsg);
     } finally {
@@ -113,10 +140,22 @@ export const CustomerDashboard: React.FC = () => {
     await submitSerialClaim(codeInput);
   };
 
+  const handlePasteFromClipboard = async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setCodeInput(formatSerialCode(text));
+      }
+    } catch {
+      pushToast('error', 'Clipboard Blocked', 'Press Cmd+V inside the box code field to paste.');
+    }
+  };
+
   const handleQrDetected = async (extractedCode: string) => {
     setScannerOpen(false);
-    setCodeInput(extractedCode);
-    await submitSerialClaim(extractedCode);
+    const formatted = formatSerialCode(extractedCode);
+    setCodeInput(formatted);
+    await submitSerialClaim(formatted);
   };
 
   const handleRedeem = async (reward: Reward) => {
@@ -147,6 +186,10 @@ export const CustomerDashboard: React.FC = () => {
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const visibleRewards = rewards.filter((r) =>
+    rewardFilter === 'AFFORDABLE' ? (user?.points_balance ?? 0) >= r.points_cost : true
+  );
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
       {/* Top Wallet Card + Register Box Panel */}
@@ -160,9 +203,9 @@ export const CustomerDashboard: React.FC = () => {
           <div className="relative z-10">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2.5">
-                <BrandLogo size={30} variant="light" />
-                <span className="text-xs font-extrabold uppercase tracking-widest text-white/85">
-                  Rewards Wallet
+                <BrandLogo size={32} variant="light" />
+                <span className="text-xs font-extrabold uppercase tracking-widest text-white/90">
+                  Khulja Pass
                 </span>
               </div>
               <div className="inline-flex items-center gap-1.5 text-xs font-extrabold bg-brand-yellow text-aubergine px-3 py-1 rounded-full shadow-xs">
@@ -172,8 +215,8 @@ export const CustomerDashboard: React.FC = () => {
             </div>
 
             <div className="mt-6 flex items-baseline gap-2">
-              <span className="text-5xl font-extrabold text-brand-yellow tracking-tight">
-                {(user?.points_balance ?? 0).toLocaleString('en-IN')}
+              <span className="text-5xl font-extrabold text-brand-yellow tracking-tight tabular-nums">
+                {displayPoints.toLocaleString('en-IN')}
               </span>
               <span className="text-lg font-semibold text-white/80">pts available</span>
             </div>
@@ -218,36 +261,46 @@ export const CustomerDashboard: React.FC = () => {
                   <div className="absolute left-1 right-1 h-0.5 bg-brand-yellow animate-scan-line" />
                 </div>
                 <div>
-                  <h2 className="text-xl font-extrabold leading-tight">
-                    Register a Box Code
-                  </h2>
+                  <h2 className="text-xl font-extrabold leading-tight">Register a Box Code</h2>
                   <p className="text-xs text-gray-500">
                     Find the 12-character code printed on the inside flap of your product box
                   </p>
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setScannerOpen(true)}
-                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-aubergine text-white hover:bg-aubergine-light text-xs font-extrabold transition cursor-pointer shadow-xs"
-              >
-                <Camera className="w-4 h-4 text-brand-yellow" />
-                <span>Scan QR Code</span>
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handlePasteFromClipboard}
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-gray-200 hover:border-aubergine text-aubergine text-xs font-bold transition cursor-pointer"
+                  title="Paste code from clipboard"
+                >
+                  <ClipboardPaste className="w-3.5 h-3.5" />
+                  <span>Paste</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setScannerOpen(true)}
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-aubergine text-white hover:bg-aubergine-light text-xs font-extrabold transition cursor-pointer shadow-xs"
+                >
+                  <Camera className="w-4 h-4 text-brand-yellow" />
+                  <span>Scan QR Code</span>
+                </button>
+              </div>
             </div>
 
             <form onSubmit={handleClaim} className="mt-6 flex flex-col sm:flex-row gap-3">
               <input
                 type="text"
                 value={codeInput}
-                onChange={(e) => setCodeInput(e.target.value.toUpperCase())}
-                placeholder="Enter 12-digit code (e.g. ABCD-1234-EFGH)"
-                className="flex-1 px-4 py-3.5 rounded-xl border-2 border-gray-200 focus:border-aubergine focus:ring-2 focus:ring-aubergine/10 focus:outline-none font-mono text-sm sm:text-base tracking-wider uppercase transition"
+                onChange={(e) => setCodeInput(formatSerialCode(e.target.value))}
+                placeholder="XXXX-XXXX-XXXX"
+                maxLength={14}
+                className="flex-1 px-4 py-3.5 rounded-xl border-2 border-gray-200 focus:border-aubergine focus:ring-2 focus:ring-aubergine/10 focus:outline-none font-mono text-base tracking-widest uppercase transition"
               />
               <button
                 type="submit"
-                disabled={claiming || !codeInput.trim()}
+                disabled={claiming || codeInput.replace(/-/g, '').length < 12}
                 className="px-6 py-3.5 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 btn-gold-shimmer shadow-xs"
               >
                 <Sparkles className="w-4 h-4" />
@@ -290,20 +343,40 @@ export const CustomerDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Rewards Storefront */}
+      {/* Rewards Storefront with Filter Toggle */}
       <section>
-        <div className="flex items-center justify-between mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div className="flex items-center gap-2">
             <Gift className="w-5 h-5 text-aubergine" />
             <h3 className="text-xl font-extrabold text-aubergine">Redeem Your Points</h3>
           </div>
-          <span className="text-xs font-semibold text-gray-500">
-            Showing {rewards.length} available rewards
-          </span>
+
+          <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
+            <button
+              onClick={() => setRewardFilter('ALL')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                rewardFilter === 'ALL'
+                  ? 'bg-aubergine text-white shadow-2xs'
+                  : 'text-gray-600 hover:text-aubergine'
+              }`}
+            >
+              All Rewards ({rewards.length})
+            </button>
+            <button
+              onClick={() => setRewardFilter('AFFORDABLE')}
+              className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                rewardFilter === 'AFFORDABLE'
+                  ? 'bg-aubergine text-white shadow-2xs'
+                  : 'text-gray-600 hover:text-aubergine'
+              }`}
+            >
+              Unlocked for Me
+            </button>
+          </div>
         </div>
 
         <div className="grid md:grid-cols-3 gap-6">
-          {rewards.map((reward) => {
+          {visibleRewards.map((reward) => {
             const canAfford = (user?.points_balance ?? 0) >= reward.points_cost;
             const outOfStock = reward.stock_quantity <= 0;
 
@@ -370,7 +443,8 @@ export const CustomerDashboard: React.FC = () => {
                   <div>
                     <div className="font-bold text-sm text-gray-900">{c.product_name}</div>
                     <div className="text-xs text-gray-500 font-mono mt-0.5">
-                      Pack ending in ***{c.code_hint} &bull; {new Date(c.claimed_at).toLocaleDateString('en-IN')}
+                      Pack ending in ***{c.code_hint} &bull;{' '}
+                      {new Date(c.claimed_at).toLocaleDateString('en-IN')}
                     </div>
                   </div>
                   <span className="px-3 py-1 rounded-lg bg-brand-yellow/25 text-aubergine font-extrabold text-xs">
@@ -406,18 +480,26 @@ export const CustomerDashboard: React.FC = () => {
                       <div className="text-xs text-gray-500 mt-0.5 flex flex-wrap items-center gap-2">
                         <span>{r.points_spent.toLocaleString('en-IN')} pts used</span>
                         {r.status === 'FULFILLED' && (
-                          <button
-                            onClick={() => copyVoucher(r.id, voucherCode)}
-                            className="inline-flex items-center gap-1 font-mono font-extrabold text-aubergine bg-brand-yellow/35 hover:bg-brand-yellow/60 px-2 py-0.5 rounded transition cursor-pointer"
-                            title="Copy Voucher Code"
-                          >
-                            <span>Code: {voucherCode}</span>
-                            {copiedId === r.id ? (
-                              <Check className="w-3 h-3 text-emerald-700" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                          </button>
+                          <>
+                            <button
+                              onClick={() => copyVoucher(r.id, voucherCode)}
+                              className="inline-flex items-center gap-1 font-mono font-extrabold text-aubergine bg-brand-yellow/35 hover:bg-brand-yellow/60 px-2 py-0.5 rounded transition cursor-pointer"
+                              title="Copy Voucher Code"
+                            >
+                              <span>{voucherCode}</span>
+                              {copiedId === r.id ? (
+                                <Check className="w-3 h-3 text-emerald-700" />
+                              ) : (
+                                <Copy className="w-3 h-3" />
+                              )}
+                            </button>
+                            <button
+                              onClick={() => setActiveVoucher(r)}
+                              className="text-xs font-bold text-aubergine underline cursor-pointer"
+                            >
+                              View Pass
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -443,6 +525,58 @@ export const CustomerDashboard: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Digital Voucher Pass Modal */}
+      {activeVoucher && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-up">
+          <div className="bg-white rounded-3xl max-w-md w-full overflow-hidden shadow-2xl border border-aubergine/20">
+            <div className="bg-aubergine-aurora text-white p-6 flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <BrandLogo size={32} variant="light" />
+                <div>
+                  <div className="text-xs uppercase tracking-wider text-brand-yellow font-bold">
+                    Official Reward Voucher
+                  </div>
+                  <div className="font-extrabold text-base">Khulja Reward India</div>
+                </div>
+              </div>
+              <button
+                onClick={() => setActiveVoucher(null)}
+                className="p-1.5 rounded-lg bg-white/10 hover:bg-white/20 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-6 text-center space-y-4">
+              <div className="text-lg font-extrabold text-aubergine">
+                {activeVoucher.reward_title}
+              </div>
+              <p className="text-xs text-gray-500">
+                Issued to <strong>{user?.full_name}</strong> ({user?.email})
+              </p>
+
+              <div className="p-4 rounded-2xl bg-brand-yellow/20 border-2 border-dashed border-aubergine">
+                <div className="text-[10px] font-bold uppercase tracking-widest text-aubergine/70">
+                  Redemption Code
+                </div>
+                <div className="font-mono text-2xl font-extrabold text-aubergine tracking-widest mt-1">
+                  KLJ-{String(activeVoucher.id).padStart(4, '0')}
+                </div>
+              </div>
+
+              <button
+                onClick={() =>
+                  copyVoucher(activeVoucher.id, `KLJ-${String(activeVoucher.id).padStart(4, '0')}`)
+                }
+                className="w-full py-3 rounded-xl bg-aubergine text-white hover:bg-aubergine-light font-extrabold text-sm cursor-pointer"
+              >
+                Copy Voucher Code
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Live Camera QR Scanner Modal */}
       {scannerOpen && (
