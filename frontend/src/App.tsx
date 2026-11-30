@@ -5,27 +5,47 @@ import { AuthPage } from './pages/AuthPage';
 import { CustomerDashboard } from './pages/CustomerDashboard';
 import { OwnerDashboard } from './pages/OwnerDashboard';
 
-const MainRouter: React.FC = () => {
+const AppShell: React.FC = () => {
   const { user, loading } = useAuth();
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white text-aubergine font-bold">
-        Loading BoxPerk...
+      <div className="min-h-screen bg-white flex flex-col items-center justify-center gap-3">
+        <div className="w-9 h-9 border-4 border-aubergine border-t-brand-yellow rounded-full animate-spin" />
+        <p className="text-xs font-semibold text-aubergine tracking-wide">
+          Loading your BoxPerk account...
+        </p>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-white">
-      <Navbar />
-      {!user ? (
-        <AuthPage />
-      ) : user.role === 'OWNER' ? (
-        <OwnerDashboard />
-      ) : (
-        <CustomerDashboard />
-      )}
+    <div className="min-h-screen bg-white flex flex-col justify-between">
+      <div>
+        <Navbar />
+        <main>
+          {!user ? (
+            <AuthPage />
+          ) : user.role === 'OWNER' ? (
+            <OwnerDashboard />
+          ) : (
+            <CustomerDashboard />
+          )}
+        </main>
+      </div>
+
+      <footer className="border-t border-gray-100 bg-gray-50/70 mt-14">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-500">
+          <div>
+            &copy; {new Date().getFullYear()} BoxPerk Consumer Rewards India. All packs protected with tamper-evident serial verification.
+          </div>
+          <div className="flex items-center gap-4 font-medium text-gray-600">
+            <span>100% Authentic Pack Guarantee</span>
+            <span>&bull;</span>
+            <span>Support: care@boxperk.in</span>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 };
@@ -33,7 +53,7 @@ const MainRouter: React.FC = () => {
 export function App() {
   return (
     <AuthProvider>
-      <MainRouter />
+      <AppShell />
     </AuthProvider>
   );
 }

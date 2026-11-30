@@ -15,11 +15,11 @@ export const Navbar: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="text-xl font-extrabold tracking-tight">BoxPerk</span>
               <span className="text-[10px] uppercase tracking-widest bg-aubergine-light border border-brand-yellow/30 text-brand-yellow px-2 py-0.5 rounded-full font-bold">
-                Enterprise
+                India
               </span>
             </div>
-            <p className="text-[11px] text-white/65 hidden sm:block leading-none mt-0.5">
-              Verified Supply Chain Rewards
+            <p className="text-[11px] text-white/70 hidden sm:block leading-none mt-0.5">
+              Genuine Pack Verification &amp; Rewards
             </p>
           </div>
         </div>
@@ -35,8 +35,8 @@ export const Navbar: React.FC = () => {
               <span className="font-medium text-white">{user.full_name}</span>
               <span className="text-xs px-2.5 py-0.5 rounded-full bg-brand-yellow text-aubergine font-extrabold">
                 {user.role === 'OWNER'
-                  ? 'PLANT OPERATIONS'
-                  : `${user.points_balance.toLocaleString('en-IN')} PTS`}
+                  ? 'Factory Admin'
+                  : `${user.points_balance.toLocaleString('en-IN')} pts`}
               </span>
             </div>
 
@@ -45,7 +45,7 @@ export const Navbar: React.FC = () => {
               className="flex items-center gap-1.5 text-sm font-semibold text-white/90 hover:text-brand-yellow transition-colors duration-200 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
-              <span>Sign Out</span>
+              <span>Log out</span>
             </button>
           </div>
         )}

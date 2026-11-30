@@ -35,7 +35,7 @@ export const AuthPage: React.FC = () => {
         await login(email, password);
       }
     } catch (err: any) {
-      setError(err.response?.data?.detail || 'Authentication failed. Please verify your credentials.');
+      setError(err.response?.data?.detail || 'Incorrect email or password. Please try again.');
     } finally {
       setSubmitting(false);
     }
@@ -43,9 +43,8 @@ export const AuthPage: React.FC = () => {
 
   return (
     <div className="min-h-[calc(100vh-4rem)] bg-white flex flex-col lg:flex-row">
-      {/* Left Enterprise Showcase Panel with Aurora Mesh & Floating Seal Card */}
+      {/* Left Brand Showcase Panel */}
       <div className="lg:w-1/2 bg-aubergine-aurora text-white p-8 sm:p-14 flex flex-col justify-between relative overflow-hidden">
-        {/* Subtle decorative radial glow */}
         <div
           className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full opacity-20"
           style={{ background: 'radial-gradient(circle, #ECB22E 0%, transparent 70%)' }}
@@ -54,47 +53,48 @@ export const AuthPage: React.FC = () => {
         <div className="relative z-10 animate-fade-up">
           <div className="inline-flex items-center gap-2 glass-dark px-3.5 py-1.5 rounded-full text-xs font-semibold text-brand-yellow tracking-wide mb-6">
             <ShieldCheck className="w-3.5 h-3.5" />
-            <span>ANTI-COUNTERFEIT &amp; LOYALTY INFRASTRUCTURE</span>
+            <span>100% ORIGINAL PACK VERIFICATION</span>
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight leading-[1.12]">
-            Authentic Packaging. <br />
-            <span className="text-brand-yellow">Verified Rewards.</span>
+            Unbox Original. <br />
+            <span className="text-brand-yellow">Earn Real Rewards.</span>
           </h1>
-          <p className="mt-4 text-white/80 text-base sm:text-lg max-w-xl leading-relaxed">
-            Every factory-sealed unit carries a cryptographic single-use serial code. Customers
-            verify product provenance in seconds and redeem points for direct rewards in ₹ INR.
+          <p className="mt-4 text-white/85 text-base sm:text-lg max-w-xl leading-relaxed">
+            Every sealed product box carries a unique 12-character code inside the lid. Scan the QR
+            code to confirm your pack is 100% genuine and collect points redeemable for cashback
+            vouchers and gifts in ₹.
           </p>
 
-          {/* Floating Tamper-Evident Box Seal Visual Card */}
+          {/* Floating Inner Lid Seal Preview */}
           <div className="mt-8 glass-dark rounded-2xl p-5 max-w-md animate-float-slow shadow-xl">
             <div className="flex items-center justify-between border-b border-white/15 pb-3">
               <div className="flex items-center gap-2.5">
                 <BrandLogo size={32} variant="light" />
                 <div>
                   <div className="text-xs font-extrabold tracking-wider uppercase text-brand-yellow">
-                    Tamper-Evident Inner Seal
+                    Inside Box Seal Sticker
                   </div>
-                  <div className="text-[11px] text-white/70">SHA-256 Single-Use Verification</div>
+                  <div className="text-[11px] text-white/75">Valid for one-time customer claim</div>
                 </div>
               </div>
               <span className="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-400/20 text-emerald-300 border border-emerald-400/30 px-2.5 py-0.5 rounded-full">
                 <CheckCircle2 className="w-3 h-3" />
-                GENUINE
+                ORIGINAL
               </span>
             </div>
 
             <div className="mt-3.5 flex items-center justify-between text-xs">
               <div>
-                <div className="text-white/60 uppercase text-[10px] font-bold">Serial Format</div>
+                <div className="text-white/60 uppercase text-[10px] font-bold">Pack Code</div>
                 <div className="font-mono font-extrabold text-sm tracking-widest text-white mt-0.5">
                   XXXX-XXXX-XXXX
                 </div>
               </div>
               <div className="text-right">
-                <div className="text-white/60 uppercase text-[10px] font-bold">Reward Value</div>
+                <div className="text-white/60 uppercase text-[10px] font-bold">Instant Credit</div>
                 <div className="font-extrabold text-sm text-brand-yellow mt-0.5">
-                  +250 to 500 PTS
+                  +250 to 500 pts
                 </div>
               </div>
             </div>
@@ -103,40 +103,40 @@ export const AuthPage: React.FC = () => {
           <div className="mt-8 grid sm:grid-cols-2 gap-4 max-w-xl">
             <div className="glass-dark p-4 rounded-2xl">
               <QrCode className="w-5 h-5 text-brand-yellow mb-2" />
-              <h3 className="font-bold text-sm">Atomic Row Locking</h3>
+              <h3 className="font-bold text-sm">Instant QR Check</h3>
               <p className="text-xs text-white/75 mt-1 leading-relaxed">
-                MySQL row-level locking blocks concurrent duplicate claims in real time.
+                Scan with your phone or laptop camera—points reflect in your wallet immediately.
               </p>
             </div>
             <div className="glass-dark p-4 rounded-2xl">
               <Lock className="w-5 h-5 text-brand-yellow mb-2" />
-              <h3 className="font-bold text-sm">Factory Batch Governance</h3>
+              <h3 className="font-bold text-sm">Single-Use Protection</h3>
               <p className="text-xs text-white/75 mt-1 leading-relaxed">
-                Live SKU scan telemetry, instant batch voiding, and brute-force lockout protection.
+                Once claimed, a pack code is permanently locked so duplicates can never be reused.
               </p>
             </div>
           </div>
         </div>
 
-        <div className="relative z-10 mt-10 pt-6 border-t border-white/15 text-xs text-white/65 flex items-center justify-between">
+        <div className="relative z-10 mt-10 pt-6 border-t border-white/15 text-xs text-white/70 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <PackageCheck className="w-4 h-4 text-brand-yellow" />
-            <span>BoxPerk Supply Chain Loyalty Platform</span>
+            <span>Official Brand Loyalty &amp; Anti-Counterfeit Portal</span>
           </div>
-          <span>INR (₹) Enterprise Edition</span>
+          <span>All rewards in ₹ INR</span>
         </div>
       </div>
 
-      {/* Right Authentication Panel */}
+      {/* Right Sign-In / Registration Panel */}
       <div className="lg:w-1/2 p-8 sm:p-14 flex items-center justify-center bg-white">
         <div className="w-full max-w-md animate-fade-up">
           {scannedCode && (
             <div className="mb-6 p-3.5 rounded-xl bg-brand-yellow/20 border border-brand-yellow text-aubergine text-sm font-medium">
-              Package serial <span className="font-mono font-bold">{scannedCode}</span> detected! Sign in to credit your loyalty wallet.
+              Pack code <span className="font-mono font-bold">{scannedCode}</span> is ready to claim! Log in to add points to your account.
             </div>
           )}
 
-          {/* Role Portal Segmented Control */}
+          {/* Account Type Switcher */}
           <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-gray-100 border border-gray-200 mb-6">
             <button
               type="button"
@@ -151,7 +151,7 @@ export const AuthPage: React.FC = () => {
               }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
-              <span>Customer Portal</span>
+              <span>Customer Login</span>
             </button>
             <button
               type="button"
@@ -167,23 +167,23 @@ export const AuthPage: React.FC = () => {
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
-              <span>Factory Operations</span>
+              <span>Factory Staff</span>
             </button>
           </div>
 
           <h2 className="text-2xl font-extrabold text-aubergine tracking-tight">
             {portalMode === 'OWNER'
-              ? 'Factory Operations Sign In'
+              ? 'Factory Operations Login'
               : isRegister
-              ? 'Register Customer Account'
-              : 'Customer Wallet Sign In'}
+              ? 'Create your BoxPerk account'
+              : 'Welcome back'}
           </h2>
           <p className="text-sm text-gray-600 mt-1">
             {portalMode === 'OWNER'
-              ? 'Authorized plant personnel only. Manage SKU batches, rewards, and security telemetry.'
+              ? 'Sign in with your factory operations ID to generate pack codes and approve reward orders.'
               : isRegister
-              ? 'Create your loyalty profile to claim points from verified factory boxes.'
-              : 'Sign in to scan package QR codes and redeem rewards in ₹ INR.'}
+              ? 'Join free to verify your product boxes and redeem points for vouchers and gifts.'
+              : 'Log in to register a newly opened box or redeem your reward points.'}
           </p>
 
           {error && (
@@ -196,14 +196,14 @@ export const AuthPage: React.FC = () => {
             {portalMode === 'CUSTOMER' && isRegister && (
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-aubergine mb-1.5">
-                  Full Name
+                  Your Full Name
                 </label>
                 <input
                   type="text"
                   required
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Enter your full name"
+                  placeholder="e.g. Sejal Sharma"
                   className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:border-aubergine focus:ring-2 focus:ring-aubergine/15 transition"
                 />
               </div>
@@ -211,14 +211,14 @@ export const AuthPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-aubergine mb-1.5">
-                {portalMode === 'OWNER' ? 'Corporate Email' : 'Email Address'}
+                {portalMode === 'OWNER' ? 'Work Email' : 'Email Address'}
               </label>
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder={portalMode === 'OWNER' ? 'operations@boxperk.in' : 'name@example.com'}
+                placeholder={portalMode === 'OWNER' ? 'operations@boxperk.in' : 'you@gmail.com'}
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:border-aubergine focus:ring-2 focus:ring-aubergine/15 transition"
               />
             </div>
@@ -233,7 +233,7 @@ export const AuthPage: React.FC = () => {
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
+                placeholder="Enter password (min. 6 characters)"
                 className="w-full px-4 py-3 rounded-xl border border-gray-300 focus:outline-none focus:border-aubergine focus:ring-2 focus:ring-aubergine/15 transition"
               />
             </div>
@@ -245,12 +245,12 @@ export const AuthPage: React.FC = () => {
             >
               <span>
                 {submitting
-                  ? 'Authenticating...'
+                  ? 'Signing in...'
                   : portalMode === 'OWNER'
-                  ? 'Access Factory Console'
+                  ? 'Open Factory Dashboard'
                   : isRegister
-                  ? 'Create Loyalty Account'
-                  : 'Sign In'}
+                  ? 'Create Free Account'
+                  : 'Continue to My Wallet'}
               </span>
               <ArrowRight className="w-4 h-4" />
             </button>
@@ -267,8 +267,8 @@ export const AuthPage: React.FC = () => {
                 className="text-sm font-semibold text-aubergine hover:underline cursor-pointer"
               >
                 {isRegister
-                  ? 'Already registered? Sign in to your wallet'
-                  : 'New customer? Register for a loyalty wallet'}
+                  ? 'Already have an account? Log in'
+                  : "Don't have an account? Sign up free"}
               </button>
             </div>
           )}

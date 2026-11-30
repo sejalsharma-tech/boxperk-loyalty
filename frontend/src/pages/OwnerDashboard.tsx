@@ -33,7 +33,6 @@ export const OwnerDashboard: React.FC = () => {
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
 
-  // Filter states
   const [batchFilter, setBatchFilter] = useState<'ALL' | 'ACTIVE' | 'VOID'>('ALL');
   const [redemptionFilter, setRedemptionFilter] = useState<'ALL' | 'PENDING' | 'FULFILLED'>('ALL');
   const [customerSearch, setCustomerSearch] = useState('');
@@ -90,8 +89,8 @@ export const OwnerDashboard: React.FC = () => {
       setMintedModal(res.data);
       pushToast(
         'success',
-        'Batch Minted',
-        `Generated ${res.data.generated_codes.length} cryptographic QR serials for ${res.data.batch.sku}.`
+        'Packaging Batch Created',
+        `${res.data.generated_codes.length} unique QR stickers generated for ${res.data.batch.product_name}.`
       );
       setProductName('');
       setSku('');
@@ -102,11 +101,11 @@ export const OwnerDashboard: React.FC = () => {
   };
 
   const handleVoidBatch = async (batchId: number) => {
-    if (!window.confirm('Void all unclaimed serials in this production batch? This action is permanent.')) {
+    if (!window.confirm('Cancel all unclaimed codes in this packaging batch? Customers will no longer be able to claim them.')) {
       return;
     }
     await api.post(`/owner/batches/${batchId}/void`);
-    pushToast('error', 'Batch Voided', 'All remaining unclaimed serials in this batch are now invalid.');
+    pushToast('error', 'Batch Cancelled', 'All remaining unclaimed codes in this batch have been deactivated.');
     await loadAll();
   };
 
@@ -118,7 +117,7 @@ export const OwnerDashboard: React.FC = () => {
       points_cost: Number(rewardCost),
       stock_quantity: Number(rewardStock),
     });
-    pushToast('success', 'Reward Published', `"${rewardTitle}" is now live in the customer catalog.`);
+    pushToast('success', 'New Reward Added', `"${rewardTitle}" is now visible to customers.`);
     setRewardTitle('');
     setRewardDesc('');
     await loadAll();
@@ -128,10 +127,10 @@ export const OwnerDashboard: React.FC = () => {
     await api.patch(`/owner/redemptions/${id}`, { status });
     pushToast(
       status === 'FULFILLED' ? 'success' : 'error',
-      status === 'FULFILLED' ? 'Reward Fulfilled' : 'Redemption Rejected',
+      status === 'FULFILLED' ? 'Order Approved' : 'Order Declined',
       status === 'FULFILLED'
-        ? `Voucher BXP-${String(id).padStart(4, '0')} issued to customer.`
-        : 'Points automatically refunded to customer wallet.'
+        ? `Voucher BXP-${String(id).padStart(4, '0')} has been activated for the customer.`
+        : 'Points have been returned to the customer wallet.'
     );
     await loadAll();
   };
@@ -139,7 +138,7 @@ export const OwnerDashboard: React.FC = () => {
   const downloadCsv = (data: BatchCreatedResponse) => {
     const origin = window.location.origin;
     const rows = [
-      ['Batch Code', 'Product', 'SKU', 'Points', 'Box Serial Code', 'QR Deep Link'].join(','),
+      ['Batch Code', 'Product', 'SKU', 'Points', 'Box Serial Code', 'QR Scan Link'].join(','),
       ...data.generated_codes.map((code) =>
         [
           data.batch.batch_code,
@@ -155,7 +154,7 @@ export const OwnerDashboard: React.FC = () => {
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.setAttribute('download', `${data.batch.batch_code}_serials.csv`);
+    link.setAttribute('download', `${data.batch.batch_code}_labels.csv`);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -180,12 +179,12 @@ export const OwnerDashboard: React.FC = () => {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
-      {/* KPI Overview Strip */}
+      {/* Factory KPI Overview */}
       {analytics && (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="bg-aubergine-aurora text-white rounded-2xl p-5 shadow-md">
             <div className="text-xs font-bold uppercase tracking-wider text-white/75">
-              Boxes Issued / Claimed
+              Boxes Scanned / Printed
             </div>
             <div className="mt-2 text-3xl font-extrabold text-brand-yellow">
               {analytics.total_codes_redeemed.toLocaleString('en-IN')}{' '}
@@ -194,35 +193,35 @@ export const OwnerDashboard: React.FC = () => {
               </span>
             </div>
             <div className="mt-1 text-xs text-white/80">
-              {analytics.redemption_rate_percent}% customer scan rate
+              {analytics.redemption_rate_percent}% customer registration rate
             </div>
           </div>
 
           <div className="bg-white border border-gray-200 rounded-2xl p-5 card-elevate">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Circulating Points Liability
+              Active Customer Points
             </div>
             <div className="mt-2 text-3xl font-extrabold text-aubergine">
               {analytics.total_points_circulating.toLocaleString('en-IN')}
             </div>
             <div className="mt-1 text-xs text-gray-500">
-              Est. ₹{(analytics.total_points_circulating * 2).toLocaleString('en-IN')} reward value
+              Est. ₹{(analytics.total_points_circulating * 2).toLocaleString('en-IN')} reward budget
             </div>
           </div>
 
           <div className="bg-white border border-gray-200 rounded-2xl p-5 card-elevate">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              Pending Fulfillment
+              Pending Dispatches
             </div>
             <div className="mt-2 text-3xl font-extrabold text-aubergine">
               {analytics.pending_redemptions}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Reward dispatches awaiting approval</div>
+            <div className="mt-1 text-xs text-gray-500">Customer reward requests to approve</div>
           </div>
 
           <div className="bg-white border border-gray-200 rounded-2xl p-5 card-elevate">
             <div className="text-xs font-bold uppercase tracking-wider text-gray-500">
-              24h Fraud / Reuse Alerts
+              Blocked Attempts (24h)
             </div>
             <div
               className={`mt-2 text-3xl font-extrabold ${
@@ -231,7 +230,7 @@ export const OwnerDashboard: React.FC = () => {
             >
               {analytics.fraud_alerts_24h}
             </div>
-            <div className="mt-1 text-xs text-gray-500">Blocked duplicate or invalid attempts</div>
+            <div className="mt-1 text-xs text-gray-500">Duplicate or invalid codes stopped</div>
           </div>
         </div>
       )}
@@ -242,16 +241,16 @@ export const OwnerDashboard: React.FC = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
             <div className="flex items-center gap-2 text-aubergine">
               <BarChart3 className="w-5 h-5" />
-              <h2 className="text-lg font-extrabold">SKU Batch Issuance vs. Customer Redemption</h2>
+              <h2 className="text-lg font-extrabold">Product Line Scan Activity</h2>
             </div>
             <div className="flex items-center gap-4 text-xs font-semibold">
               <span className="flex items-center gap-1.5 text-gray-600">
                 <span className="w-3 h-3 rounded-xs bg-aubergine/20 inline-block" />
-                Issued Boxes
+                Boxes Printed
               </span>
               <span className="flex items-center gap-1.5 text-aubergine">
                 <span className="w-3 h-3 rounded-xs bg-brand-yellow inline-block" />
-                Verified Claims
+                Boxes Scanned
               </span>
             </div>
           </div>
@@ -264,18 +263,21 @@ export const OwnerDashboard: React.FC = () => {
                 <div key={b.id} className="p-4 rounded-xl bg-gray-50 border border-gray-100">
                   <div className="flex items-center justify-between text-xs font-extrabold text-aubergine">
                     <span className="font-mono">{b.sku}</span>
-                    <span>{claimedWidth}% Claimed</span>
+                    <span>{claimedWidth}% Scanned</span>
                   </div>
                   <div className="text-xs text-gray-600 truncate mt-0.5">{b.product_name}</div>
                   <div className="mt-3 space-y-1.5">
-                    <div className="w-full h-2.5 bg-aubergine/15 rounded-full overflow-hidden" style={{ width: `${Math.max(issuedWidth, 25)}%` }}>
+                    <div
+                      className="h-2.5 bg-aubergine/15 rounded-full overflow-hidden"
+                      style={{ width: `${Math.max(issuedWidth, 25)}%` }}
+                    >
                       <div
                         className="h-full bg-brand-yellow rounded-full transition-all duration-700"
                         style={{ width: `${claimedWidth}%` }}
                       />
                     </div>
                     <div className="text-[11px] text-gray-500 font-mono">
-                      {b.redeemed_count} / {b.quantity} boxes
+                      {b.redeemed_count} / {b.quantity} boxes claimed
                     </div>
                   </div>
                 </div>
@@ -285,12 +287,12 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       )}
 
-      {/* Mint Factory Batch + Active Batches Table with Filter Tabs */}
+      {/* Create Packaging Batch + Active Batches Table */}
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 bg-white border-2 border-aubergine/15 rounded-2xl p-6 shadow-xs">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <PackagePlus className="w-5 h-5" />
-            <h2 className="text-lg font-extrabold">Mint Production Batch</h2>
+            <h2 className="text-lg font-extrabold">Create Packaging Batch</h2>
           </div>
 
           <form onSubmit={handleMintBatch} className="space-y-3.5">
@@ -303,20 +305,20 @@ export const OwnerDashboard: React.FC = () => {
                 required
                 value={productName}
                 onChange={(e) => setProductName(e.target.value)}
-                placeholder="Assam Orthodox Tea Chest 500g"
+                placeholder="e.g. Premium Cashew Gift Box (500g)"
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">SKU</label>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">SKU Code</label>
                 <input
                   type="text"
                   required
                   value={sku}
                   onChange={(e) => setSku(e.target.value.toUpperCase())}
-                  placeholder="ASM-500"
+                  placeholder="CSW-500"
                   className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm font-mono uppercase focus:border-aubergine focus:outline-none"
                 />
               </div>
@@ -338,7 +340,7 @@ export const OwnerDashboard: React.FC = () => {
 
             <div>
               <label className="block text-xs font-bold uppercase text-gray-600 mb-1">
-                Batch Size (1 - 500 Boxes)
+                Number of Boxes (1 - 500)
               </label>
               <input
                 type="number"
@@ -356,17 +358,17 @@ export const OwnerDashboard: React.FC = () => {
               disabled={minting}
               className="w-full py-3 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm transition cursor-pointer btn-gold-shimmer"
             >
-              {minting ? 'Generating Cryptographic Serials...' : 'Generate Printable QR Batch'}
+              {minting ? 'Creating QR Labels...' : 'Generate QR Sticker Sheet'}
             </button>
           </form>
         </div>
 
-        {/* Production Batches List */}
+        {/* Packaging Batches List */}
         <div className="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-6 overflow-x-auto shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="flex items-center gap-2 text-aubergine">
               <QrCode className="w-5 h-5" />
-              <h2 className="text-lg font-extrabold">Production Batches &amp; Scan Velocity</h2>
+              <h2 className="text-lg font-extrabold">Packaging Batches</h2>
             </div>
 
             <div className="flex items-center gap-1.5 bg-gray-100 p-1 rounded-xl">
@@ -380,7 +382,7 @@ export const OwnerDashboard: React.FC = () => {
                       : 'text-gray-600 hover:text-aubergine'
                   }`}
                 >
-                  {tab}
+                  {tab === 'VOID' ? 'CANCELLED' : tab}
                 </button>
               ))}
             </div>
@@ -389,11 +391,11 @@ export const OwnerDashboard: React.FC = () => {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-gray-200 text-xs uppercase text-gray-500">
-                <th className="pb-3">Batch / Product</th>
+                <th className="pb-3">Product &amp; Batch ID</th>
                 <th className="pb-3">Points</th>
-                <th className="pb-3">Claim Progress</th>
+                <th className="pb-3">Boxes Claimed</th>
                 <th className="pb-3">Status</th>
-                <th className="pb-3 text-right">Governance</th>
+                <th className="pb-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100">
@@ -428,7 +430,7 @@ export const OwnerDashboard: React.FC = () => {
                             : 'bg-red-100 text-red-800'
                         }`}
                       >
-                        {b.status}
+                        {b.status === 'ACTIVE' ? 'ACTIVE' : 'CANCELLED'}
                       </span>
                     </td>
                     <td className="py-3.5 text-right">
@@ -438,7 +440,7 @@ export const OwnerDashboard: React.FC = () => {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold text-red-700 bg-red-50 hover:bg-red-100 transition cursor-pointer"
                         >
                           <Ban className="w-3.5 h-3.5" />
-                          <span>Void Batch</span>
+                          <span>Cancel Batch</span>
                         </button>
                       )}
                     </td>
@@ -450,12 +452,12 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Reward Catalog Manager + Customer Redemption Fulfillment */}
+      {/* Add Store Reward + Customer Dispatch Queue */}
       <div className="grid lg:grid-cols-12 gap-6">
         <div className="lg:col-span-4 bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
           <div className="flex items-center gap-2 text-aubergine mb-4">
             <Gift className="w-5 h-5" />
-            <h2 className="text-lg font-extrabold">Add Catalog Reward (₹)</h2>
+            <h2 className="text-lg font-extrabold">Add Store Reward (₹)</h2>
           </div>
 
           <form onSubmit={handleCreateReward} className="space-y-3">
@@ -464,19 +466,19 @@ export const OwnerDashboard: React.FC = () => {
               required
               value={rewardTitle}
               onChange={(e) => setRewardTitle(e.target.value)}
-              placeholder="e.g. ₹750 Direct Factory Voucher"
+              placeholder="e.g. ₹750 Direct Order Cashback"
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
             />
             <textarea
               rows={2}
               value={rewardDesc}
               onChange={(e) => setRewardDesc(e.target.value)}
-              placeholder="Reward eligibility & fulfillment details..."
+              placeholder="Describe the voucher value or gift dispatch details..."
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm focus:border-aubergine focus:outline-none"
             />
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">Cost (PTS)</label>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Points Needed</label>
                 <input
                   type="number"
                   min={10}
@@ -487,7 +489,7 @@ export const OwnerDashboard: React.FC = () => {
                 />
               </div>
               <div>
-                <label className="block text-xs font-bold text-gray-500 mb-1">Inventory Qty</label>
+                <label className="block text-xs font-bold text-gray-500 mb-1">Stock Count</label>
                 <input
                   type="number"
                   min={1}
@@ -502,16 +504,16 @@ export const OwnerDashboard: React.FC = () => {
               type="submit"
               className="w-full py-2.5 rounded-xl bg-aubergine text-white hover:bg-aubergine-light font-bold text-sm transition cursor-pointer"
             >
-              Publish Reward ({rewards.length} Active)
+              Add to Customer Store ({rewards.length} live)
             </button>
           </form>
         </div>
 
-        {/* Fulfillment Queue with Search & Status Filter */}
+        {/* Customer Dispatch Queue */}
         <div className="lg:col-span-8 bg-white border border-gray-200 rounded-2xl p-6 overflow-x-auto shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <h2 className="text-lg font-extrabold text-aubergine">
-              Customer Reward Fulfillment Queue
+              Reward Dispatch &amp; Approval Queue
             </h2>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -521,7 +523,7 @@ export const OwnerDashboard: React.FC = () => {
                   type="text"
                   value={customerSearch}
                   onChange={(e) => setCustomerSearch(e.target.value)}
-                  placeholder="Search customer..."
+                  placeholder="Search customer or reward..."
                   className="pl-8 pr-3 py-1.5 rounded-xl border border-gray-200 text-xs focus:border-aubergine focus:outline-none"
                 />
               </div>
@@ -537,7 +539,7 @@ export const OwnerDashboard: React.FC = () => {
                         : 'text-gray-600 hover:text-aubergine'
                     }`}
                   >
-                    {tab}
+                    {tab === 'FULFILLED' ? 'APPROVED' : tab}
                   </button>
                 ))}
               </div>
@@ -546,16 +548,16 @@ export const OwnerDashboard: React.FC = () => {
 
           {filteredRedemptions.length === 0 ? (
             <p className="text-sm text-gray-500 py-8 text-center">
-              No matching customer reward redemptions found.
+              No matching customer reward requests.
             </p>
           ) : (
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-gray-200 text-xs uppercase text-gray-500">
                   <th className="pb-3">Customer</th>
-                  <th className="pb-3">Reward</th>
+                  <th className="pb-3">Reward Requested</th>
                   <th className="pb-3">Status</th>
-                  <th className="pb-3 text-right">Action</th>
+                  <th className="pb-3 text-right">Approve / Decline</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
@@ -568,7 +570,7 @@ export const OwnerDashboard: React.FC = () => {
                     <td className="py-3">
                       <div className="font-semibold">{r.reward_title}</div>
                       <div className="text-xs text-aubergine font-bold">
-                        {r.points_spent.toLocaleString('en-IN')} PTS
+                        {r.points_spent.toLocaleString('en-IN')} pts
                       </div>
                     </td>
                     <td className="py-3">
@@ -581,7 +583,11 @@ export const OwnerDashboard: React.FC = () => {
                             : 'bg-amber-100 text-amber-800'
                         }`}
                       >
-                        {r.status}
+                        {r.status === 'FULFILLED'
+                          ? 'APPROVED'
+                          : r.status === 'REJECTED'
+                          ? 'DECLINED'
+                          : 'PENDING'}
                       </span>
                     </td>
                     <td className="py-3 text-right">
@@ -590,14 +596,14 @@ export const OwnerDashboard: React.FC = () => {
                           <button
                             onClick={() => handleRedemptionAction(r.id, 'FULFILLED')}
                             className="p-1.5 rounded-lg bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer"
-                            title="Approve & Mark Fulfilled"
+                            title="Approve & Issue Voucher"
                           >
                             <Check className="w-4 h-4" />
                           </button>
                           <button
                             onClick={() => handleRedemptionAction(r.id, 'REJECTED')}
                             className="p-1.5 rounded-lg bg-red-100 text-red-800 hover:bg-red-200 transition cursor-pointer"
-                            title="Reject & Refund Points"
+                            title="Decline & Refund Points"
                           >
                             <X className="w-4 h-4" />
                           </button>
@@ -612,11 +618,11 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Security Audit Log */}
+      {/* Scan & Security Activity Log */}
       <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-xs">
         <div className="flex items-center gap-2 text-aubergine mb-4">
           <Activity className="w-5 h-5" />
-          <h2 className="text-lg font-extrabold">Security &amp; Anti-Fraud Telemetry Log</h2>
+          <h2 className="text-lg font-extrabold">Recent Scan &amp; Security Activity</h2>
         </div>
 
         <div className="space-y-2 max-h-72 overflow-y-auto">
@@ -642,7 +648,7 @@ export const OwnerDashboard: React.FC = () => {
                   <span>{log.details}</span>
                 </div>
                 <div className="text-gray-500 font-mono shrink-0">
-                  IP: {log.ip_address} &bull; {new Date(log.created_at).toLocaleTimeString()}
+                  IP: {log.ip_address} &bull; {new Date(log.created_at).toLocaleTimeString('en-IN')}
                 </div>
               </div>
             );
@@ -650,17 +656,17 @@ export const OwnerDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Printable QR Codes Modal */}
+      {/* Printable QR Sticker Sheet Modal */}
       {mintedModal && (
         <div className="fixed inset-0 bg-black/60 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-fade-up">
           <div className="bg-white rounded-3xl max-w-3xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-2xl">
             <div className="bg-aubergine text-white px-6 py-4 flex items-center justify-between">
               <div>
                 <h3 className="font-extrabold text-lg">
-                  Production Serials Ready: {mintedModal.batch.batch_code}
+                  QR Sticker Sheet Ready: {mintedModal.batch.batch_code}
                 </h3>
                 <p className="text-xs text-brand-yellow">
-                  Print or export these QR stickers now—plaintext serials are SHA-256 hashed in MySQL.
+                  Print or export these labels for packaging—each code is single-use and encrypted in the database.
                 </p>
               </div>
               <button
@@ -687,7 +693,7 @@ export const OwnerDashboard: React.FC = () => {
                       {code}
                     </div>
                     <div className="text-[11px] text-gray-500">
-                      +{mintedModal.batch.points_value} PTS &bull; {mintedModal.batch.sku}
+                      +{mintedModal.batch.points_value} pts &bull; {mintedModal.batch.sku}
                     </div>
                   </div>
                 );
@@ -700,14 +706,14 @@ export const OwnerDashboard: React.FC = () => {
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-aubergine text-aubergine hover:bg-aubergine/5 font-bold text-sm cursor-pointer"
               >
                 <Printer className="w-4 h-4" />
-                <span>Print Label Sheet</span>
+                <span>Print Stickers</span>
               </button>
               <button
                 onClick={() => downloadCsv(mintedModal)}
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-yellow hover:bg-brand-yellow-hover text-aubergine font-extrabold text-sm cursor-pointer btn-gold-shimmer"
               >
                 <Download className="w-4 h-4" />
-                <span>Export CSV</span>
+                <span>Download CSV</span>
               </button>
               <button
                 onClick={() => setMintedModal(null)}
