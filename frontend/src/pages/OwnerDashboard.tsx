@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   Ban,
+  BarChart3,
   Check,
   Download,
   PackagePlus,
@@ -22,6 +23,7 @@ import {
   Redemption,
   Reward,
 } from '../types';
+import { ToastBanner, ToastItem } from '../components/ToastBanner';
 
 export const OwnerDashboard: React.FC = () => {
   const [analytics, setAnalytics] = useState<OwnerAnalytics | null>(null);
@@ -29,6 +31,7 @@ export const OwnerDashboard: React.FC = () => {
   const [rewards, setRewards] = useState<Reward[]>([]);
   const [redemptions, setRedemptions] = useState<Redemption[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLog[]>([]);
+  const [toasts, setToasts] = useState<ToastItem[]>([]);
 
   // Filter states
   const [batchFilter, setBatchFilter] = useState<'ALL' | 'ACTIVE' | 'VOID'>('ALL');
@@ -46,6 +49,14 @@ export const OwnerDashboard: React.FC = () => {
   const [rewardDesc, setRewardDesc] = useState('');
   const [rewardCost, setRewardCost] = useState(300);
   const [rewardStock, setRewardStock] = useState(25);
+
+  const pushToast = (type: 'success' | 'error', title: string, message: string) => {
+    setToasts((prev) => [...prev, { id: Date.now() + Math.random(), type, title, message }]);
+  };
+
+  const dismissToast = (id: number) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
 
   const loadAll = async () => {
     const [anRes, bRes, rwRes, rdRes, logRes] = await Promise.all([
@@ -77,6 +88,11 @@ export const OwnerDashboard: React.FC = () => {
         quantity: Number(quantity),
       });
       setMintedModal(res.data);
+      pushToast(
+        'success',
+        'Batch Minted',
+        `Generated ${res.data.generated_codes.length} cryptographic QR serials for ${res.data.batch.sku}.`
+      );
       setProductName('');
       setSku('');
       await loadAll();
@@ -90,6 +106,7 @@ export const OwnerDashboard: React.FC = () => {
       return;
     }
     await api.post(`/owner/batches/${batchId}/void`);
+    pushToast('error', 'Batch Voided', 'All remaining unclaimed serials in this batch are now invalid.');
     await loadAll();
   };
 
@@ -101,6 +118,7 @@ export const OwnerDashboard: React.FC = () => {
       points_cost: Number(rewardCost),
       stock_quantity: Number(rewardStock),
     });
+    pushToast('success', 'Reward Published', `"${rewardTitle}" is now live in the customer catalog.`);
     setRewardTitle('');
     setRewardDesc('');
     await loadAll();
@@ -108,6 +126,13 @@ export const OwnerDashboard: React.FC = () => {
 
   const handleRedemptionAction = async (id: number, status: 'FULFILLED' | 'REJECTED') => {
     await api.patch(`/owner/redemptions/${id}`, { status });
+    pushToast(
+      status === 'FULFILLED' ? 'success' : 'error',
+      status === 'FULFILLED' ? 'Reward Fulfilled' : 'Redemption Rejected',
+      status === 'FULFILLED'
+        ? `Voucher BXP-${String(id).padStart(4, '0')} issued to customer.`
+        : 'Points automatically refunded to customer wallet.'
+    );
     await loadAll();
   };
 
@@ -150,6 +175,8 @@ export const OwnerDashboard: React.FC = () => {
       r.reward_title.toLowerCase().includes(q);
     return matchesStatus && matchesSearch;
   });
+
+  const maxBatchQty = Math.max(...batches.map((b) => b.quantity), 1);
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 animate-fade-up">
@@ -205,6 +232,55 @@ export const OwnerDashboard: React.FC = () => {
               {analytics.fraud_alerts_24h}
             </div>
             <div className="mt-1 text-xs text-gray-500">Blocked duplicate or invalid attempts</div>
+          </div>
+        </div>
+      )}
+
+      {/* SKU Scan Telemetry Chart Card */}
+      {batches.length > 0 && (
+        <div className="bg-white border border-gray-200 rounded-2xl p-6 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-5">
+            <div className="flex items-center gap-2 text-aubergine">
+              <BarChart3 className="w-5 h-5" />
+              <h2 className="text-lg font-extrabold">SKU Batch Issuance vs. Customer Redemption</h2>
+            </div>
+            <div className="flex items-center gap-4 text-xs font-semibold">
+              <span className="flex items-center gap-1.5 text-gray-600">
+                <span className="w-3 h-3 rounded-xs bg-aubergine/20 inline-block" />
+                Issued Boxes
+              </span>
+              <span className="flex items-center gap-1.5 text-aubergine">
+                <span className="w-3 h-3 rounded-xs bg-brand-yellow inline-block" />
+                Verified Claims
+              </span>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {batches.slice(0, 4).map((b) => {
+              const issuedWidth = Math.round((b.quantity / maxBatchQty) * 100);
+              const claimedWidth = b.quantity > 0 ? Math.round((b.redeemed_count / b.quantity) * 100) : 0;
+              return (
+                <div key={b.id} className="p-4 rounded-xl bg-gray-50 border border-gray-100">
+                  <div className="flex items-center justify-between text-xs font-extrabold text-aubergine">
+                    <span className="font-mono">{b.sku}</span>
+                    <span>{claimedWidth}% Claimed</span>
+                  </div>
+                  <div className="text-xs text-gray-600 truncate mt-0.5">{b.product_name}</div>
+                  <div className="mt-3 space-y-1.5">
+                    <div className="w-full h-2.5 bg-aubergine/15 rounded-full overflow-hidden" style={{ width: `${Math.max(issuedWidth, 25)}%` }}>
+                      <div
+                        className="h-full bg-brand-yellow rounded-full transition-all duration-700"
+                        style={{ width: `${claimedWidth}%` }}
+                      />
+                    </div>
+                    <div className="text-[11px] text-gray-500 font-mono">
+                      {b.redeemed_count} / {b.quantity} boxes
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
       )}
@@ -643,6 +719,9 @@ export const OwnerDashboard: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Floating Toast Notifications */}
+      <ToastBanner toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 };
