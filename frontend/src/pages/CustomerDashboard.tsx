@@ -1,3 +1,4 @@
+import { BottleCertificateModal } from "../components/BottleCertificateModal";
 import React, { useEffect, useState } from 'react';
 import {
   Camera, Check, CheckCircle2, ClipboardPaste, Copy, Crown, Download,
@@ -30,6 +31,7 @@ export const CustomerDashboard: React.FC = () => {
   const [copiedId, setCopiedId] = useState<number | null>(null);
   const [rewardFilter, setRewardFilter] = useState<'ALL' | 'AFFORDABLE'>('ALL');
   const [activeVoucher, setActiveVoucher] = useState<Redemption | null>(null);
+  const [selectedCert, setSelectedCert] = useState<{ productName: string; codeHint: string; pointsEarned: number; verifiedDate: string } | null>(null);
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [displayPoints, setDisplayPoints] = useState(0);
   const [claimBanner, setClaimBanner] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -259,7 +261,7 @@ export const CustomerDashboard: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-brand-yellow/90 pt-0.5">
                   <Star className="w-3 h-3 shrink-0" />
-                  <span>Active Benefit: {tierInfo.perk}</span>
+                  <span>{tierInfo.perk} &bull; 🌱 {(claims.length * 156).toLocaleString('en-IN')} plastic bottles saved/yr</span>
                 </div>
               </div>
             </div>
@@ -432,9 +434,14 @@ export const CustomerDashboard: React.FC = () => {
                           Pack ending in ***{c.code_hint} &bull; {formattedDate}
                         </div>
                       </div>
-                      <span className="px-3 py-1 rounded-lg bg-brand-yellow/25 text-aubergine font-extrabold text-xs">
-                        +{c.points_earned.toLocaleString('en-IN')} pts
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <button type="button" onClick={() => setSelectedCert({ productName: c.product_name, codeHint: c.code_hint, pointsEarned: c.points_earned, verifiedDate: formattedDate })} className="px-2.5 py-1 rounded-lg border border-aubergine/25 text-aubergine hover:bg-aubergine hover:text-white font-bold text-[11px] transition cursor-pointer">
+                          Certificate
+                        </button>
+                        <span className="px-3 py-1 rounded-lg bg-brand-yellow/25 text-aubergine font-extrabold text-xs">
+                          +{c.points_earned.toLocaleString('en-IN')} pts
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
@@ -524,6 +531,17 @@ export const CustomerDashboard: React.FC = () => {
         )}
 
         {scannerOpen && <QrScannerModal onScanSuccess={handleQrDetected} onClose={() => setScannerOpen(false)} />}
+        {selectedCert && (
+          <BottleCertificateModal
+            productName={selectedCert.productName}
+            codeHint={selectedCert.codeHint}
+            pointsEarned={selectedCert.pointsEarned}
+            verifiedDate={selectedCert.verifiedDate}
+            customerName={user?.full_name || "Valued Member"}
+            onClose={() => setSelectedCert(null)}
+          />
+        )}
+
         <ToastBanner toasts={toasts} onDismiss={dismissToast} />
       </div>
     </div>
