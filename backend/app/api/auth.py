@@ -1,3 +1,5 @@
+from fastapi import Request
+from app.models.models import AuditLog
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user

@@ -314,3 +314,38 @@ def get_audit_logs(
     db: Session = Depends(get_db),
 ):
     return db.query(AuditLog).order_by(AuditLog.created_at.desc()).limit(limit).all()
+
+
+@router.get("/customers")
+def list_customer_activity(
+    owner: User = Depends(require_owner),
+    db: Session = Depends(get_db),
+):
+    from app.models.models import AuditLog, User, UserRole
+    customers = db.query(User).filter(User.role == UserRole.CUSTOMER).order_by(User.id.desc()).all()
+    results = []
+    for c in customers:
+        last_login = (
+            db.query(AuditLog)
+            .filter(AuditLog.user_id == c.id, AuditLog.action.in_(["USER_LOGIN", "USER_REGISTER"]))
+            .order_by(AuditLog.created_at.desc())
+            .first()
+        )
+        fraud_count = (
+            db.query(AuditLog)
+            .filter(
+                AuditLog.user_id == c.id,
+                AuditLog.action.in_(["CLAIM_DUPLICATE", "CLAIM_INVALID", "CLAIM_VOID_ATTEMPT", "CLAIM_RATE_LIMITED"]),
+            )
+            .count()
+        )
+        results.append({
+            "id": c.id,
+            "full_name": c.full_name,
+            "email": c.email,
+            "points_balance": c.points_balance,
+            "last_login_at": last_login.created_at if last_login else c.created_at,
+            "last_ip": last_login.ip_address if last_login else "127.0.0.1",
+            "fraud_attempts": fraud_count,
+        })
+    return results
