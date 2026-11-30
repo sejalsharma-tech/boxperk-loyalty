@@ -1,5 +1,9 @@
 from fastapi import Request
 from app.models.models import AuditLog
+from fastapi import Request
+from app.models.models import AuditLog
+from fastapi import Request
+from app.models.models import AuditLog
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.api.deps import get_current_user
@@ -28,6 +32,8 @@ def register_customer(payload: UserCreate, db: Session = Depends(get_db)):
     db.commit()
     db.refresh(user)
 
+    db.add(AuditLog(user_id=user.id, action="USER_LOGIN", details=f"Customer/Staff signed in: {user.email} ({user.role.value})", ip_address=request.client.host if request.client else "127.0.0.1"))
+    db.commit()
     token = create_access_token(subject=user.email, role=user.role.value)
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 
@@ -38,6 +44,8 @@ def login(payload: UserLogin, db: Session = Depends(get_db)):
     if not user or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
 
+    db.add(AuditLog(user_id=user.id, action="USER_LOGIN", details=f"Customer/Staff signed in: {user.email} ({user.role.value})", ip_address=request.client.host if request.client else "127.0.0.1"))
+    db.commit()
     token = create_access_token(subject=user.email, role=user.role.value)
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))
 
